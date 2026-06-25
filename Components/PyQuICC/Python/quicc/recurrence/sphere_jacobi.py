@@ -992,6 +992,20 @@ def laplD2m_generic(asrow=False):
 
 ## ACTUAL NEW OPERATORS
 
+def i2D2p():
+    """
+    I2 of D^{2} operator:
+    Single integral of generic d2p
+    """
+    get_diags(D2p_generic, 0)
+
+def i2D2m():
+    """
+    I2 of D^{-2} operator:
+    Single integral of generic d2m
+    """
+    get_diags(D2m_generic, 0)
+
 def i3D2p():
     """
     I3 of D^{2} operator:

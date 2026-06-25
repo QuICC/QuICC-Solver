@@ -3,6 +3,8 @@ quicc_target_sources(${QUICC_CURRENT_COMPONENT_LIB} ${QUICC_CMAKE_SRC_VISIBILITY
   I2LaplDiags.cpp
   I2QmDiags.cpp
   I2QpDiags.cpp
+  I2D2pDiags.cpp
+  I2D2mDiags.cpp
   I3Diags.cpp
   I3LaplDiags.cpp
   I3QmDiags.cpp
