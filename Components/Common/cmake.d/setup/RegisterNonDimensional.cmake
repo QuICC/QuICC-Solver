@@ -23,6 +23,7 @@ set(tags
   EquationsForm
   Eta
   FastMean
+  Froude
   Gamma
   GravityType
   GrowthRate
@@ -65,6 +66,7 @@ set(tags
   SimulationMode
   StabilityMode
   Sort
+  Stratification
   Tau
   Taylor
   Theta
