@@ -46,3 +46,6 @@ build*/
 # Stray in-source CMake configure artifacts (out-of-source build*/ already ignored)
 /CMakeCache.txt
 /CMakeFiles/
+
+# Stuff for keeping track of runs on LUMI
+RUN_SOURCE.txt
