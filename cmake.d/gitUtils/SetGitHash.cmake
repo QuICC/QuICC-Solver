@@ -70,7 +70,16 @@ function(CheckGitHash)
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         OUTPUT_VARIABLE GIT_HASH
         OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE _git_result
+        ERROR_QUIET
         )
+    # Fall back to a placeholder when there is no usable git repo (e.g. an
+    # rsync'd source export on an HPC node, where .git is intentionally not
+    # shipped). Real build provenance is tracked out-of-band (RUN_SOURCE.txt).
+    # Keep it short: the generated buffer is char gitHash[10].
+    if (NOT _git_result EQUAL 0 OR "${GIT_HASH}" STREQUAL "")
+        set(GIT_HASH "nogit")
+    endif ()
     message(DEBUG "GIT_HASH: ${GIT_HASH}")
     message(DEBUG "HASH_FILE: ${HASH_FILE}")
     message(DEBUG "COMPONENT: ${COMPONENT}")
@@ -78,7 +87,9 @@ function(CheckGitHash)
     GitReadHash(GIT_HASH_CACHE)
     message(DEBUG "GIT_HASH_CACHE: ${GIT_HASH_CACHE}")
 
-    if (NOT ${GIT_HASH} STREQUAL ${GIT_HASH_CACHE})
+    # NB: quote both operands -- an unquoted empty/placeholder expansion makes
+    # if() malform and silently skip the write (the original no-.git bug).
+    if (NOT "${GIT_HASH}" STREQUAL "${GIT_HASH_CACHE}")
         message(DEBUG "git hash does not match")
         # Overwrite
         GitWriteHash(${GIT_HASH} ${COMPONENT})
