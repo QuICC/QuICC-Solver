@@ -51,6 +51,20 @@ public:
    template <typename TCondition> void addRow();
 
    /**
+    * @brief Add a two-degree boundary tau row (l-coupled BC)
+    *
+    * Builds the condition with a distinct operator (l-polynomial) degree lOp
+    * while it acts on the operator's own basis degree mL. Used by the spheroid
+    * stress-free/insulating l-coupled tau rows, where the boundary functional
+    * couples harmonic degree l to l +/- offset (the operator is rectangular,
+    * mL is the column/basis degree and lOp encodes the coupled row degree).
+    * TCondition must provide the four-argument (alpha, dBeta, lOp, lBasis) ctor.
+    *
+    * @param lOp Operator (l-polynomial) degree
+    */
+   template <typename TCondition> void addRow(const int lOp);
+
+   /**
     * @brief Embed boundary tau row in bigger size
     *
     * @param n Truncation of BC row
@@ -94,6 +108,14 @@ private:
 template <typename TCondition> void Operator::addRow()
 {
    TCondition bc(this->mAlpha, this->mDBeta, this->mL);
+
+   auto val = bc.compute(this->cols() - 1);
+   this->mBcs.emplace_back(val);
+}
+
+template <typename TCondition> void Operator::addRow(const int lOp)
+{
+   TCondition bc(this->mAlpha, this->mDBeta, lOp, this->mL);
 
    auto val = bc.compute(this->cols() - 1);
    this->mBcs.emplace_back(val);

@@ -7,4 +7,14 @@ quicc_target_sources(${QUICC_CURRENT_COMPONENT_LIB} ${QUICC_CMAKE_SRC_VISIBILITY
   DivR1D1R1.cpp
   R1D1DivR1.cpp
   Value.cpp
+  IDerivPoly.cpp
+  DHatP1.cpp
+  DHatM1.cpp
+  DHatP2.cpp
+  DHatM2.cpp
+  HHatP.cpp
+  HHatM.cpp
+  ThetaHatP.cpp
+  ThetaHatM.cpp
+  LaplHat.cpp
 )

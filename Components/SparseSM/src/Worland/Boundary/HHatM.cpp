@@ -1,0 +1,42 @@
+/**
+ * @file HHatM.cpp
+ * @brief Source of the boundary value of the operator
+ * H^{-}_l = 16 D^2 + 4 lOp D
+ */
+
+// System includes
+//
+
+// Project includes
+//
+#include "QuICC/SparseSM/Worland/Boundary/HHatM.hpp"
+#include "Types/Typedefs.hpp"
+
+namespace QuICC {
+
+namespace SparseSM {
+
+namespace Worland {
+
+namespace Boundary {
+
+HHatM::HHatM(const Scalar_t alpha, const Scalar_t dBeta, const int lOp,
+   const int lBasis) :
+    IDerivPoly(alpha, dBeta, lOp, lBasis)
+{}
+
+HHatM::HHatM(const Scalar_t alpha, const Scalar_t dBeta, const int l) :
+    IDerivPoly(alpha, dBeta, l, l)
+{}
+
+HHatM::ACoeff_t HHatM::compute(const int maxN)
+{
+   const Scalar_t L = this->mLop;
+   // 16 D^2 + 4 lOp D
+   return this->assemble(maxN, MHD_MP(16.0), MHD_MP(4.0) * L, MHD_MP(0.0));
+}
+
+} // namespace Boundary
+} // namespace Worland
+} // namespace SparseSM
+} // namespace QuICC
