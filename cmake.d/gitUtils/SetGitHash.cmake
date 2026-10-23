@@ -73,12 +73,18 @@ function(CheckGitHash)
         RESULT_VARIABLE _git_result
         ERROR_QUIET
         )
-    # Fall back to a placeholder when there is no usable git repo (e.g. an
-    # rsync'd source export on an HPC node, where .git is intentionally not
-    # shipped). Real build provenance is tracked out-of-band (RUN_SOURCE.txt).
-    # Keep it short: the generated buffer is char gitHash[10].
+    # Fall back when there is no usable git repo (e.g. an rsync'd source export
+    # on an HPC node, where .git is intentionally not shipped): to
+    # GIT_HASH_FALLBACK when the build passes one in (cache variable
+    # QUICC_GITHASH_FALLBACK_<component>, e.g. the deploy's committed SHA from
+    # RUN_SOURCE.txt), else to a placeholder. Keep it short: the generated
+    # buffer is char gitHash[10].
     if (NOT _git_result EQUAL 0 OR "${GIT_HASH}" STREQUAL "")
-        set(GIT_HASH "nogit")
+        if (NOT "${GIT_HASH_FALLBACK}" STREQUAL "")
+            string(SUBSTRING "${GIT_HASH_FALLBACK}" 0 9 GIT_HASH)
+        else ()
+            set(GIT_HASH "nogit")
+        endif ()
     endif ()
     message(DEBUG "GIT_HASH: ${GIT_HASH}")
     message(DEBUG "HASH_FILE: ${HASH_FILE}")
@@ -107,11 +113,15 @@ function(SetGitHash HASH_FILE)
 
     set(COMPONENT "${SGH_COMPONENT}")
     string(REPLACE "/" "" _tgt "${SGH_COMPONENT}")
+    # Optional per-component fallback for builds without git (used only when
+    # git fails), e.g. QUICC_GITHASH_FALLBACK_Framework.
+    set(GIT_HASH_FALLBACK "${QUICC_GITHASH_FALLBACK_${_tgt}}")
 
     # pass arguments in a way that works for the external process
     add_custom_target(${_tgt}_AlwaysCheckGit COMMAND ${CMAKE_COMMAND}
         -DRUN_CHECK_GIT_HASH=1
         -DGIT_HASH_CACHE=${GIT_HASH_CACHE}
+        -DGIT_HASH_FALLBACK=${GIT_HASH_FALLBACK}
         -DHASH_FILE=${HASH_FILE}
         -DCOMPONENT=${COMPONENT}
         -P ${CMAKE_SOURCE_DIR}/cmake.d/gitUtils/SetGitHash.cmake
