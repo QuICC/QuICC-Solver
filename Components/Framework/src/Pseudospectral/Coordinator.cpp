@@ -211,7 +211,25 @@ void Coordinator::evolveBefore(const int curJ)
 
    // Compute the nonlinear terms
    DebuggerMacro_msg("Transform loop", 4);
-   this->computeNonlinear(curJ);
+   if (this->mIt.count(-1) > 0 && curJ == *this->it().rbegin())
+   {
+      // Pass for the it<0 TRIVIAL equations (e.g. K·u, u_z), nested in the
+      // prognostic sub-iteration: their kernels read the physical fields just
+      // transformed, and their own physical values are transformed before the
+      // prognostic kernels read them. A field is back-transformed only in its
+      // own equation's sub-iteration, before that sub-iteration's kernels and
+      // solves, so a separate pass would reach the prognostic kernels two
+      // sub-steps late (and unfilled in the first sub-step).
+      this->updatePhysical(curJ);
+      this->updateSpectral(-1);
+      this->solveTrivialEquations(SolveTiming::After::id(), -1);
+      this->updatePhysical(-1);
+      this->updateSpectral(curJ);
+   }
+   else
+   {
+      this->computeNonlinear(curJ);
+   }
 
    QuICCTimer().stop();
    QuICCTimer().update(ExecutionTimer::NONLINEAR);
@@ -238,14 +256,6 @@ void Coordinator::evolveAfterPrognostic(const bool finishedStep)
    auto tIt = *this->it().rbegin();
 
    this->evolveEndIteration(tIt);
-
-   // Post-solve pseudospectral pass for it<0 equations (e.g. K·u(t+dt) for energy).
-   // Fires after every substep so multi-stage RK schemes get the correct intermediate state.
-   if (this->mIt.count(-1) > 0)
-   {
-      this->computeNonlinear(-1);
-      this->solveTrivialEquations(SolveTiming::After::id(), -1);
-   }
 
    // Update the equations
    for (auto j: this->it())
