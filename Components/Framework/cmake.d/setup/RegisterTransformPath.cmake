@@ -4,6 +4,7 @@ set(tags
   CurlNl
   Empty
   I2CurlCurlNl
+  I3CurlCurlNl
   I2CurlNl
   I3CurlNl
   I2LaplhCurlNl

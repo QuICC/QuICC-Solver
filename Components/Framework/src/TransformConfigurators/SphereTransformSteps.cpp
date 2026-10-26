@@ -26,6 +26,7 @@
 #include "QuICC/Transform/Path/I3CurlNl.hpp"
 #include "QuICC/Transform/Path/I2LaplhCurlNl.hpp"
 #include "QuICC/Transform/Path/I2CurlCurlNl.hpp"
+#include "QuICC/Transform/Path/I3CurlCurlNl.hpp"
 #include "QuICC/Transform/Path/I2LaplhCurlCurlNl.hpp"
 #include "QuICC/Transform/Path/NegI2CurlCurlNl.hpp"
 #include "QuICC/Transform/Path/NegI4CurlCurlNl.hpp"
@@ -47,6 +48,8 @@
 #include "QuICC/Transform/Forward/I2Q.hpp"
 #include "QuICC/Transform/Forward/I2S.hpp"
 #include "QuICC/Transform/Forward/I2T.hpp"
+#include "QuICC/Transform/Forward/I3Q.hpp"
+#include "QuICC/Transform/Forward/I3S.hpp"
 #include "QuICC/Transform/Forward/I3T.hpp"
 #include "QuICC/Transform/Backward/P.hpp"
 #include "QuICC/Transform/Backward/Overr1.hpp"
@@ -323,6 +326,26 @@ namespace Transform {
             transform.back().addEdge(Forward::P::id());
             transform.back().addEdge(Forward::OverlaplhOversinDphi::id());
             transform.back().addEdge(Forward::I2S::id(), curlcurlId, Arithmetics::Sub::id());
+         }
+         // Integrate spheroid third order toroidal equation via curl-curl (I3 quasi-inverse)
+         else if(curlcurlFlag == Path::I3CurlCurlNl::id())
+         {
+            // Compute curlcurl Q component
+            transform.push_back(TransformPath(FieldComponents::Physical::R, FieldType::VECTOR));
+            transform.back().addEdge(Forward::P::id());
+            transform.back().addEdge(Forward::P::id());
+            transform.back().addEdge(Forward::I3Q::id(), curlcurlId, Arithmetics::Add::id());
+
+            // Compute curlcurl S component
+            transform.push_back(TransformPath(FieldComponents::Physical::THETA, FieldType::VECTOR));
+            transform.back().addEdge(Forward::P::id());
+            transform.back().addEdge(Forward::OverlaplhD1::id());
+            transform.back().addEdge(Forward::I3S::id(), curlcurlId, Arithmetics::Sub::id());
+
+            transform.push_back(TransformPath(FieldComponents::Physical::PHI, FieldType::VECTOR));
+            transform.back().addEdge(Forward::P::id());
+            transform.back().addEdge(Forward::OverlaplhOversinDphi::id());
+            transform.back().addEdge(Forward::I3S::id(), curlcurlId, Arithmetics::Sub::id());
          }
          // transform without quasi-inverse
          else if(curlcurlFlag == Path::CurlCurlNl::id())
