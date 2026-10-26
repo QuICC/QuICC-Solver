@@ -130,6 +130,11 @@ struct I2DivR1_Zero_t
 {
 };
 
+/// @brief I3DivR1_Zero op type tag
+struct I3DivR1_Zero_t
+{
+};
+
 /// @brief I4DivR1_Zero op type tag
 struct I4DivR1_Zero_t
 {
@@ -142,6 +147,11 @@ struct I6DivR1_Zero_t
 
 /// @brief I2DivR1D1R1_Zero op type tag
 struct I2DivR1D1R1_Zero_t
+{
+};
+
+/// @brief I3DivR1D1R1_Zero op type tag
+struct I3DivR1D1R1_Zero_t
 {
 };
 

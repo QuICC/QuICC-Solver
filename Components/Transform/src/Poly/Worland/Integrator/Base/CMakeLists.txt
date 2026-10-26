@@ -5,6 +5,8 @@ target_sources(${QUICC_CURRENT_COMPONENT_LIB} ${QUICC_CMAKE_SRC_VISIBILITY}
   I2DivR1D1R1_Zero.cpp
   I2DivR1_Zero.cpp
   I2_Zero.cpp
+  I3DivR1D1R1_Zero.cpp
+  I3DivR1_Zero.cpp
   I3_Zero.cpp
   I4DivR1D1R1_I2.cpp
   I4DivR1D1R1_Zero.cpp

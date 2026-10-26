@@ -270,6 +270,17 @@ template <class VOP> struct OpsBuilderMap<VOP, I2DivR1_Zero_t, fwd_t>
       fwd_t>;
 };
 
+/// @brief I3DivR1_Zero Builder
+/// Integrator only
+/// @tparam VOP operator view type
+template <class VOP> struct OpsBuilderMap<VOP, I3DivR1_Zero_t, fwd_t>
+{
+   using type = Worland::Builder<VOP,
+      QuICC::DenseOp::Worland::OperatorINWithMean<r_1Wnl<implicit_t>,
+         ::QuICC::SparseSM::Worland::I3>,
+      fwd_t>;
+};
+
 /// @brief I4DivR1_Zero Builder
 /// Integrator only
 /// @tparam VOP operator view type
@@ -300,6 +311,17 @@ template <class VOP> struct OpsBuilderMap<VOP, I2DivR1D1R1_Zero_t, fwd_t>
    using type = Worland::Builder<VOP,
       QuICC::DenseOp::Worland::OperatorINWithMean<r_1drWnl<implicit_t>,
          ::QuICC::SparseSM::Worland::I2>,
+      fwd_t>;
+};
+
+/// @brief I3DivR1D1R1_Zero Builder
+/// Integrator only
+/// @tparam VOP operator view type
+template <class VOP> struct OpsBuilderMap<VOP, I3DivR1D1R1_Zero_t, fwd_t>
+{
+   using type = Worland::Builder<VOP,
+      QuICC::DenseOp::Worland::OperatorINWithMean<r_1drWnl<implicit_t>,
+         ::QuICC::SparseSM::Worland::I3>,
       fwd_t>;
 };
 
