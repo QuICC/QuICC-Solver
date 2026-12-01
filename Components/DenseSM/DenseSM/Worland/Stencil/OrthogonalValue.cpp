@@ -12,6 +12,7 @@
 //
 #include "Types/Internal/Math.hpp"
 #include "DenseSM/Worland/Stencil/OrthogonalValue.hpp"
+#include "DenseSM/Worland/Basis/OrthogonalValue.hpp"
 #include "QuICC/Polynomial/Worland/Evaluator/Set.hpp"
 #include "QuICC/Polynomial/Worland/Wnl.hpp"
 #include "QuICC/Polynomial/Worland/WorlandTypes.hpp"
@@ -24,35 +25,6 @@ namespace Worland {
 
 namespace Stencil {
 
-OrthogonalValue::Scalar_t OrthogonalValue::basisAlpha(const std::size_t nId)
-{
-   OrthoId id = static_cast<OrthoId>(nId);
-
-   Scalar_t a;
-   switch(id)
-   {
-      case OrthoId::TorSphEnergy:
-         a = Scalar_t(2);
-         break;
-      case OrthoId::PolSphEnergy:
-         a = Scalar_t(1);
-         break;
-      case OrthoId::ScaSphEnergy:
-         a = Scalar_t(2);
-         break;
-   };
-
-
-   return a;
-}
-
-OrthogonalValue::Scalar_t OrthogonalValue::basisDBeta(const std::size_t nId)
-{
-   Scalar_t b(0.5);
-
-   return b;
-}
-
 OrthogonalValue::OrthogonalValue(const int rows, const int cols, const Scalar_t alpha,
    const Scalar_t dBeta, const int l, const std::size_t nId, const Scalar_t c) :
     IStencilOperator(rows, cols, alpha, dBeta, l, nId, c)
@@ -62,8 +34,8 @@ OrthogonalValue::OrthogonalValue(const int rows, const int cols, const Scalar_t 
 void OrthogonalValue::buildOpImpl(Internal::Matrix& mat, const int rows,
    const int cols) const
 {
-   OrthoId oid = static_cast<OrthoId>(this->mNId);
-   if(this->mL == 0 && (oid == OrthoId::TorSphEnergy || oid == OrthoId::PolSphEnergy))
+   Basis::OrthoId oid = static_cast<Basis::OrthoId>(this->mNId);
+   if(this->mL == 0 && (oid == Basis::OrthoId::TorSphEnergy || oid == Basis::OrthoId::PolSphEnergy))
    {
       mat = Internal::Matrix::Identity(rows,this->rows()-1);
    }
@@ -75,16 +47,10 @@ void OrthogonalValue::buildOpImpl(Internal::Matrix& mat, const int rows,
       Internal::Array igrid, iweights;
       this->computeQuadrature(igrid, iweights, nR);
 
-      Polynomial::Worland::Wnl bW(basisAlpha(this->mNId), basisDBeta(this->mNId));
       Internal::Matrix opBwd(igrid.size(), this->rows()-1);
-      Internal::Array diag(opBwd.cols());
-      for(int i = 0; i < diag.size(); i++)
-      {
-         diag(i) = 1./this->norm(i, this->mL);
-      }
-      bW.compute<Internal::MHDFloat>(opBwd, opBwd.cols(), this->mL, igrid,
-         Internal::Array(), ev::Set());
-      opBwd = (1.0 - igrid.array().pow(2)).matrix().asDiagonal()*(opBwd * diag.asDiagonal());
+
+      Basis::OrthogonalValue G(this->mL, oid, 1.0);
+      G.basis(opBwd, igrid, Internal::Array());
 
       Polynomial::Worland::Wnl W;
       Internal::Matrix opFwd(igrid.size(), this->rows());
@@ -100,29 +66,6 @@ void OrthogonalValue::buildOpImpl(Internal::Matrix& mat, const int rows,
          mat.block(s+i, i, mat.rows() - (s + i), 1).setZero();
       }
    }
-}
-
-OrthogonalValue::Scalar_t OrthogonalValue::norm(const int in, const int il) const
-{
-   OrthoId id = static_cast<OrthoId>(this->mNId);
-
-   Scalar_t n = static_cast<Scalar_t>(in);
-   Scalar_t l = static_cast<Scalar_t>(il);
-   Scalar_t c;
-   switch(id)
-   {
-      case OrthoId::TorSphEnergy:
-         c = l*(l + 1);
-         break;
-      case OrthoId::PolSphEnergy:
-         c = 2*l*(l + 1)*(n + 1)*(2*n + 2*l + 3);
-         break;
-      case OrthoId::ScaSphEnergy:
-         c = 1;
-         break;
-   };
-
-   return Internal::Math::sqrt(c);
 }
 
 } // namespace Stencil

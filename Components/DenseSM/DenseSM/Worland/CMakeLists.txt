@@ -43,4 +43,5 @@ set_target_properties(${QUICC_CURRENT_COMPONENT_LIB}
     PUBLIC_HEADER "${PHS}"
 )
 
+add_subdirectory(Basis)
 add_subdirectory(Stencil)

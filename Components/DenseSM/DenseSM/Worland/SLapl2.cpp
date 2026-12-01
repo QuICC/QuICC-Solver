@@ -22,47 +22,6 @@ namespace DenseSM {
 
 namespace Worland {
 
-SLapl2::Scalar_t SLapl2::basisAlpha(const std::size_t nId)
-{
-   OrthoId id = static_cast<OrthoId>(nId);
-
-   Scalar_t a;
-   switch(id)
-   {
-      case OrthoId::PolNoSlipSphEnergy:
-      case OrthoId::PolNoSlipSphEnergyWorland:
-         a = Scalar_t(1);
-         break;
-      case OrthoId::PolInsulatingSphEnergy:
-      case OrthoId::PolInsulatingSphEnergyWorland:
-         a = Scalar_t(0);
-         break;
-      case OrthoId::Worland:
-         a = Scalar_t(-2.0);
-         break;
-   };
-
-
-   return a;
-}
-
-SLapl2::Scalar_t SLapl2::basisDBeta(const std::size_t nId)
-{
-   OrthoId id = static_cast<OrthoId>(nId);
-
-   Scalar_t b;
-   if(id == OrthoId::Worland)
-   {
-      b = Scalar_t(-2.0);
-   }
-   else
-   {
-      b = Scalar_t(0.5);
-   }
-
-   return b;
-}
-
 SLapl2::SLapl2(const int rows, const int cols, const Scalar_t alpha,
    const Scalar_t dBeta, const int l, const std::size_t bId) :
     ITauOperator(rows, cols, alpha, dBeta, l, bId)

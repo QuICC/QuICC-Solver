@@ -59,56 +59,7 @@ protected:
    virtual void buildOpImpl(Internal::Matrix& mat, const int rows,
       const int cols) const override;
 
-   /**
-    * @brief Basis base Jacobi alpha
-    */
-   static Scalar_t basisAlpha(const std::size_t nId);
-
-   /**
-    * @brief Basis base Jacobi alpha
-    */
-   static Scalar_t basisDBeta(const std::size_t nId);
-
 private:
-   /**
-    * @brief c1 expansion coefficient
-    */
-   Scalar_t c1(const int n, const int l) const;
-
-   /**
-    * @brief c2 expansion coefficient
-    */
-   Scalar_t c2(const int n, const int l) const;
-
-   /**
-    * @brief c3 expansion coefficient
-    */
-   Scalar_t c3(const int n, const int l) const;
-
-   /**
-    * @brief c4 expansion coefficient
-    */
-   Scalar_t c4(const int n, const int l) const;
-
-   /**
-    * @brief rescaled c1 expansion coefficient
-    */
-   Scalar_t d1(const int n, const int l) const;
-
-   /**
-    * @brief rescaled c2 expansion coefficient
-    */
-   Scalar_t d2(const int n, const int l) const;
-
-   /**
-    * @brief rescaled c3 expansion coefficient
-    */
-   Scalar_t d3(const int n, const int l) const;
-
-   /**
-    * @brief rescaled c4 expansion coefficient
-    */
-   Scalar_t d4(const int n, const int l) const;
 };
 
 } // namespace Stencil

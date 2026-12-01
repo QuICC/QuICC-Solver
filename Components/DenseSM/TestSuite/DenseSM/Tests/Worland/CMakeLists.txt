@@ -429,6 +429,108 @@ foreach(_t ${_tests})
   )
 endforeach()
 
+set(_tests
+  Id:dense
+  SLapl:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 10 11 12 13 14 15
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
+set(_tests
+  Id:dense
+  SLapl:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 20 21 22 23 24 25
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
+set(_tests
+  Id:dense
+  SLapl:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 30 31 32 33 34 35
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
+set(_tests
+  Id:dense
+  SLapl:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 40 41 42 43 44 45
+    ULPS 300 550 300 300 300 300
+  )
+endforeach()
+
+set(_tests
+  Id:dense
+  SLapl:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 50 51 52 53 54 55
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
+set(_tests
+  Id:dense
+  SLapl:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 60 61 62 63 64 65
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
+set(_tests
+  Id:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 200 201 202 203 204 205
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
+set(_tests
+  Id:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 210 211 212 213 214 215
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
 list(POP_BACK CMAKE_MESSAGE_INDENT)
 
 add_subdirectory(Stencil)

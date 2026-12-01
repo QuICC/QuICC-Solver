@@ -51,12 +51,6 @@ public:
    virtual ~OrthogonalValue() = default;
 
 protected:
-   enum class OrthoId: std::size_t {
-      TorSphEnergy = 0,
-      PolSphEnergy,
-      ScaSphEnergy
-   };
-
    /**
     * @brief Implementation of build dense matrix operator
     * @param output operator
@@ -64,21 +58,7 @@ protected:
    virtual void buildOpImpl(Internal::Matrix& mat, const int rows,
       const int cols) const override;
 
-   /**
-    * @brief Basis base Jacobi alpha
-    */
-   static Scalar_t basisAlpha(const std::size_t nId);
-
-   /**
-    * @brief Basis base Jacobi alpha
-    */
-   static Scalar_t basisDBeta(const std::size_t nId);
-
 private:
-   /**
-    * @brief Normalization factor
-    */
-   Scalar_t norm(const int n, const int l) const;
 };
 
 } // namespace Stencil

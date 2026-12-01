@@ -80,8 +80,20 @@ foreach(_t ${_tests})
   quicc_add_test(${_t}
     COMMAND ${TestExe}
     KEYWORD Operator:type
-    IDS 0 1 2 3 4 5
+    IDS 10 11 12 13 14 15
     ULPS 30 30 30 30 30 30
+  )
+endforeach()
+
+set(_tests
+  OrthogonalR1D1DivR1:densestencil
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 0 1 2 3 4 5
+    ULPS 30 30 30 30 30 60
   )
 endforeach()
 
@@ -129,6 +141,18 @@ foreach(_t ${_tests})
     COMMAND ${TestExe}
     KEYWORD Operator:type
     IDS 30 31 32 33 34 35
+    ULPS 30 30 30 30 30 30
+  )
+endforeach()
+
+set(_tests
+  OrthogonalValueD2:densestencil
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 10 11 12 13 14 15
     ULPS 30 30 30 30 30 30
   )
 endforeach()

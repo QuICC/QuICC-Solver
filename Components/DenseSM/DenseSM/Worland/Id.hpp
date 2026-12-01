@@ -32,11 +32,16 @@ public:
       TorValueSphEnergyWorland,
       PolNoSlipSphEnergyWorland,
       PolInsulatingSphEnergyWorland,
-      PolNoSlipSphEnergyNoLaplWorland,
-      ScaValueSphEnergy,
+      TorStressFreeSphEnergyWorland,
+      PolStressFreeSphEnergyWorland,
+      PolNoSlipSphEnergyNoLaplWorland = 20,
+      PolStressFreeSphEnergyNoLaplWorland,
+      ScaValueSphEnergy = 50,
       TorValueSphEnergy,
       PolNoSlipSphEnergy,
-      PolInsulatingSphEnergy
+      PolInsulatingSphEnergy,
+      TorStressFreeSphEnergy,
+      PolStressFreeSphEnergy
    };
 
    /**
@@ -78,52 +83,12 @@ protected:
    virtual void buildOpImpl(Internal::Matrix& mat, const int rows,
       const int cols) const override;
 
-   /**
-    * @brief Basis base Jacobi alpha
-    */
-   static Scalar_t basisAlpha(const std::size_t bId);
-
-   /**
-    * @brief Basis base Jacobi alpha
-    */
-   static Scalar_t basisDBeta(const std::size_t bId);
-
 private:
    /**
     * @brief Build dense tau operator
     */
    void buildTauOp(Internal::Matrix& mat, const int rows,
       const int cols) const;
-
-   /**
-    * @brief Normalization factor
-    */
-   Scalar_t norm(const OrthoId id, const int n, const int l) const;
-
-   /**
-    * @brief c1 expansion coefficient for ValueD1 PolSphEnergy basis
-    */
-   Scalar_t c1(const int n, const int l) const;
-
-   /**
-    * @brief c2 expansion coefficient for  ValueD1 PolSphEnergy basis
-    */
-   Scalar_t c2(const int n, const int l) const;
-
-   /**
-    * @brief c3 expansion coefficient for  ValueD1 PolSphEnergy basis
-    */
-   Scalar_t c3(const int n, const int l) const;
-
-   /**
-    * @brief d1 expansion coefficient for Insulating PolSphEnergy basis
-    */
-   Scalar_t d1(const int n, const int l) const;
-
-   /**
-    * @brief d2 expansion coefficient for Insulating PolSphEnergy basis
-    */
-   Scalar_t d2(const int n, const int l) const;
 };
 
 } // namespace Worland

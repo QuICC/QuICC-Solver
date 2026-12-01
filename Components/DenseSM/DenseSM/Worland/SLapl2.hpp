@@ -28,11 +28,7 @@ class SLapl2 : public ITauOperator
 {
 public:
    enum class OrthoId: std::size_t {
-      Worland = 0,
-      PolNoSlipSphEnergyWorland,
-      PolInsulatingSphEnergyWorland,
-      PolNoSlipSphEnergy,
-      PolInsulatingSphEnergy
+      Worland = 0
    };
 
    /**
@@ -74,21 +70,7 @@ protected:
    virtual void buildOpImpl(Internal::Matrix& mat, const int rows,
       const int cols) const override;
 
-   /**
-    * @brief Basis base Jacobi alpha
-    */
-   static Scalar_t basisAlpha(const std::size_t bId);
-
-   /**
-    * @brief Basis base Jacobi alpha
-    */
-   static Scalar_t basisDBeta(const std::size_t bId);
-
 private:
-   /**
-    * @brief Normalization factor
-    */
-   Scalar_t norm(const int n, const int l) const;
 };
 
 } // namespace Worland
