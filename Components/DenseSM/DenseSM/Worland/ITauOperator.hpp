@@ -11,6 +11,7 @@
 
 // Project includes
 //
+#include "QuICC/Enums/FieldIds.hpp"
 #include "DenseSM/Worland/IWorlandOperator.hpp"
 #include "Types/Typedefs.hpp"
 
@@ -35,10 +36,11 @@ public:
     * @param alpha   Jacobi alpha parameter
     * @param dBeta   Jacobi dBeta parameter
     * @param l       Harmonic degree l
-    * @param bId     Basis Id
+    * @param bcId    BC Id
+    * @param mId     Mode Id
     */
    ITauOperator(const int rows, const int cols, const Scalar_t alpha,
-      const Scalar_t dBeta, const int l, const std::size_t bId);
+      const Scalar_t dBeta, const int l, const std::size_t bcId, const FieldComponents::Spectral::Id compId, const std::size_t mId);
 
    /**
     * @brief Destructor
@@ -57,9 +59,19 @@ protected:
    const int mL;
 
    /**
-    * @brief Basis ID
+    * @brief BC ID
     */
    const std::size_t mBId;
+
+   /**
+    * @brief Mode ID
+    */
+   const FieldComponents::Spectral::Id mCompId;
+
+   /**
+    * @brief Mode ID
+    */
+   const std::size_t mMId;
 
 private:
 };

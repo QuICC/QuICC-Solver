@@ -23,23 +23,19 @@ namespace DenseSM {
 namespace Worland {
 
 SLapl2::SLapl2(const int rows, const int cols, const Scalar_t alpha,
-   const Scalar_t dBeta, const int l, const std::size_t bId) :
-    ITauOperator(rows, cols, alpha, dBeta, l, bId)
-{
-}
-
-SLapl2::SLapl2(const int rows, const int cols, const Scalar_t alpha,
-   const Scalar_t dBeta, const int l, const OrthoId bId) :
-    ITauOperator(rows, cols, alpha, dBeta, l, static_cast<std::size_t>(bId))
+   const Scalar_t dBeta, const int l, const std::size_t bcId, const FieldComponents::Spectral::Id compId, const ModeId mId) :
+    ITauOperator(rows, cols, alpha, dBeta, l, bcId, compId, static_cast<std::size_t>(mId))
 {
 }
 
 void SLapl2::buildOpImpl(Internal::Matrix& mat, const int rows,
    const int cols) const
 {
-   OrthoId bid = static_cast<OrthoId>(this->mBId);
+   const auto bcId = this->mBId;
+   const auto comp = this->mCompId;
+   const ModeId mId = static_cast<ModeId>(this->mMId);
 
-   if(bid == OrthoId::Worland)
+   if(mId == ModeId::Worland)
    {
       namespace ev = Polynomial::Worland::Evaluator;
       const int nR = (2 * this->rows() + this->mL);

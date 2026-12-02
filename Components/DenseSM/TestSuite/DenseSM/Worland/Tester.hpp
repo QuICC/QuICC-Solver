@@ -18,11 +18,15 @@
 #include "TestSuite/DenseSM/Worland/QuadrupolarS2.hpp"
 #include "DenseSM/Worland/IWorlandOperator.hpp"
 #include "DenseSM/Worland/ITauOperator.hpp"
+#include "DenseSM/Worland/ModeId.hpp"
 #include "DenseSM/Worland/RadialTorPolFunction.hpp"
 #include "TestSuite/DenseSM/TesterBase.hpp"
 #include "QuICC/Bc/Name/FixedTemperature.hpp"
 #include "QuICC/Bc/Name/FixedFlux.hpp"
 #include "QuICC/Bc/Name/Insulating.hpp"
+#include "QuICC/Bc/Name/NoSlip.hpp"
+#include "QuICC/Bc/Name/StressFree.hpp"
+#include "QuICC/Enums/FieldIds.hpp"
 #include "DenseSM/Worland/ITripleHarmonicOperator.hpp"
 #include "DenseSM/Worland/IProjCrossOperator.hpp"
 
@@ -238,7 +242,6 @@ namespace Worland {
          {
             throw std::logic_error("Test meta data is wrong");
          }
-         std::cerr << meta.transpose() << std::endl;
 
          int nNr = meta(0);
          int nNc = meta(1);
@@ -247,7 +250,52 @@ namespace Worland {
          auto l = static_cast<int>(meta(4));
          auto bId = static_cast<int>(meta(5));
 
-         TOp op(nNr, nNc, a, b, l, bId);
+         std::size_t bcId;
+         FieldComponents::Spectral::Id compId;
+         ::QuICC::DenseSM::Worland::ModeId modeId;
+         switch(bId)
+         {
+            case 0:
+               bcId = 0;
+               compId = FieldComponents::Spectral::NOTUSED;
+               modeId = ::QuICC::DenseSM::Worland::ModeId::Worland;
+               break;
+            case 1:
+               bcId = Bc::Name::FixedTemperature::id();
+               compId = FieldComponents::Spectral::SCALAR;
+               modeId = ::QuICC::DenseSM::Worland::ModeId::GalerkinWorland;
+               break;
+            case 2:
+               bcId = Bc::Name::NoSlip::id();
+               compId = FieldComponents::Spectral::TOR;
+               modeId = ::QuICC::DenseSM::Worland::ModeId::GalerkinWorland;
+               break;
+            case 3:
+               bcId = Bc::Name::NoSlip::id();
+               compId = FieldComponents::Spectral::POL;
+               modeId = ::QuICC::DenseSM::Worland::ModeId::GalerkinWorland;
+               break;
+            case 4:
+               bcId = Bc::Name::Insulating::id();
+               compId = FieldComponents::Spectral::POL;
+               modeId = ::QuICC::DenseSM::Worland::ModeId::GalerkinWorland;
+               break;
+            case 5:
+               bcId = Bc::Name::StressFree::id();
+               compId = FieldComponents::Spectral::TOR;
+               modeId = ::QuICC::DenseSM::Worland::ModeId::GalerkinWorland;
+               break;
+            case 6:
+               bcId = Bc::Name::StressFree::id();
+               compId = FieldComponents::Spectral::POL;
+               modeId = ::QuICC::DenseSM::Worland::ModeId::GalerkinWorland;
+               break;
+            default:
+               throw std::logic_error("Unknown ID for Tau operator test");
+               break;
+         }
+
+         TOp op(nNr, nNc, a, b, l, bcId, compId, modeId);
 
          outData = op.mat();
       }

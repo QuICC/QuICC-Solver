@@ -1,6 +1,6 @@
 /**
  * @file Id.hpp
- * @brief Implementation of the dense identity operator perator
+ * @brief Implementation of the dense identity operator
  */
 
 #ifndef QUICC_DENSESM_WORLAND_ID_HPP
@@ -11,6 +11,7 @@
 
 // Project includes
 //
+#include "DenseSM/Worland/ModeId.hpp"
 #include "DenseSM/Worland/ITauOperator.hpp"
 #include "Types/Typedefs.hpp"
 
@@ -52,23 +53,12 @@ public:
     * @param alpha   Jacobi alpha parameter
     * @param dBeta   Jacobi dBeta parameter
     * @param l       Harmonic degree l
-    * @param bId     Basis ID
+    * @param bcId    BC ID
+    * @param compId  Field component ID
+    * @param mId     Mode ID
     */
    Id(const int rows, const int cols, const Scalar_t alpha,
-      const Scalar_t dBeta, const int l, const std::size_t bId);
-
-   /**
-    * @brief Constructor
-    *
-    * @param rows    Number of rows
-    * @param cols    Number of columns
-    * @param alpha   Jacobi alpha parameter
-    * @param dBeta   Jacobi dBeta parameter
-    * @param l       Harmonic degree l
-    * @param bId     Basis ID
-    */
-   Id(const int rows, const int cols, const Scalar_t alpha,
-      const Scalar_t dBeta, const int l, const OrthoId bId);
+      const Scalar_t dBeta, const int l, const std::size_t bcId, const FieldComponents::Spectral::Id compId, const ModeId mId);
 
    /**
     * @brief Destructor

@@ -508,25 +508,25 @@ foreach(_t ${_tests})
 endforeach()
 
 set(_tests
-  Id:dense
+  IdPolNsNl:dense
   )
 foreach(_t ${_tests})
   quicc_add_test(${_t}
     COMMAND ${TestExe}
     KEYWORD Operator:type
-    IDS 200 201 202 203 204 205
+    IDS 30 31 32 33 34 35
     ULPS 300 300 300 300 300 300
   )
 endforeach()
 
 set(_tests
-  Id:dense
+  IdPolNsNl:dense
   )
 foreach(_t ${_tests})
   quicc_add_test(${_t}
     COMMAND ${TestExe}
     KEYWORD Operator:type
-    IDS 210 211 212 213 214 215
+    IDS 60 61 62 63 64 65
     ULPS 300 300 300 300 300 300
   )
 endforeach()

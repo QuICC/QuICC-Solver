@@ -12,6 +12,7 @@
 // Project includes
 //
 #include "DenseSM/Worland/ITauOperator.hpp"
+#include "DenseSM/Worland/ModeId.hpp"
 #include "Types/Typedefs.hpp"
 
 namespace QuICC {
@@ -27,10 +28,6 @@ namespace Worland {
 class SLapl2 : public ITauOperator
 {
 public:
-   enum class OrthoId: std::size_t {
-      Worland = 0
-   };
-
    /**
     * @brief Constructor
     *
@@ -38,24 +35,12 @@ public:
     * @param cols    Number of columns
     * @param alpha   Jacobi alpha parameter
     * @param dBeta   Jacobi dBeta parameter
-    * @param l       Harmonic degree l
-    * @param bId     Basis ID
+    * @param bcId    BC ID
+    * @param compId  Field component ID
+    * @param mId     Mode ID
     */
    SLapl2(const int rows, const int cols, const Scalar_t alpha,
-      const Scalar_t dBeta, const int l, const std::size_t bId);
-
-   /**
-    * @brief Constructor
-    *
-    * @param rows    Number of rows
-    * @param cols    Number of columns
-    * @param alpha   Jacobi alpha parameter
-    * @param dBeta   Jacobi dBeta parameter
-    * @param l       Harmonic degree l
-    * @param bId     Basis ID
-    */
-   SLapl2(const int rows, const int cols, const Scalar_t alpha,
-      const Scalar_t dBeta, const int l, const OrthoId bId);
+      const Scalar_t dBeta, const int l, const std::size_t bcId, const FieldComponents::Spectral::Id compId, const ModeId mId);
 
    /**
     * @brief Destructor

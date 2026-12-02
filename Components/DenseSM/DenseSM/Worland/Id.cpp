@@ -17,6 +17,11 @@
 #include "DenseSM/Worland/Basis/OrthogonalValueD2.hpp"
 #include "DenseSM/Worland/Basis/OrthogonalInsulating.hpp"
 #include "DenseSM/Worland/Basis/OrthogonalR1D1DivR1.hpp"
+#include "QuICC/Bc/Name/FixedTemperature.hpp"
+#include "QuICC/Bc/Name/FixedFlux.hpp"
+#include "QuICC/Bc/Name/NoSlip.hpp"
+#include "QuICC/Bc/Name/StressFree.hpp"
+#include "QuICC/Bc/Name/Insulating.hpp"
 #include "QuICC/Polynomial/Worland/Evaluator/Set.hpp"
 #include "QuICC/Polynomial/Worland/Wnl.hpp"
 #include "QuICC/Polynomial/Worland/dWnl.hpp"
@@ -31,32 +36,23 @@ namespace DenseSM {
 namespace Worland {
 
 Id::Id(const int rows, const int cols, const Scalar_t alpha,
-   const Scalar_t dBeta, const int l, const std::size_t bId) :
-    ITauOperator(rows, cols, alpha, dBeta, l, bId)
+   const Scalar_t dBeta, const int l, const std::size_t bcId, const FieldComponents::Spectral::Id compId, const ModeId mId) :
+    ITauOperator(rows, cols, alpha, dBeta, l, bcId, compId, static_cast<std::size_t>(mId))
 {
 }
-
-Id::Id(const int rows, const int cols, const Scalar_t alpha,
-   const Scalar_t dBeta, const int l, const OrthoId bId) :
-    ITauOperator(rows, cols, alpha, dBeta, l, static_cast<std::size_t>(bId))
-{
-}
-
 
 void Id::buildOpImpl(Internal::Matrix& mat, const int rows,
    const int cols) const
 {
-   OrthoId bid = static_cast<OrthoId>(this->mBId);
+   const auto bcId = this->mBId;
+   const auto comp = this->mCompId;
+   const ModeId mId = static_cast<ModeId>(this->mMId);
 
-   if(bid == OrthoId::Worland ||
-      bid == OrthoId::ScaValueSphEnergy ||
-      bid == OrthoId::TorValueSphEnergy||
-      bid == OrthoId::PolInsulatingSphEnergy ||
-      bid == OrthoId::PolNoSlipSphEnergy)
+   if(mId == ModeId::Worland || mId == ModeId::Galerkin)
    {
       mat = Internal::Matrix::Identity(rows, cols);
    }
-   else if(bid == OrthoId::ScaValueSphEnergyWorland)
+   else if(mId == ModeId::GalerkinWorland && bcId == Bc::Name::FixedTemperature::id() && comp == FieldComponents::Spectral::SCALAR)
    {
       namespace ev = Polynomial::Worland::Evaluator;
       const int nR = (2 * (this->rows()+3) + this->mL);
@@ -77,7 +73,11 @@ void Id::buildOpImpl(Internal::Matrix& mat, const int rows,
 
       mat = opFwd.transpose() * opBwd;
    }
-   else if(bid == OrthoId::TorValueSphEnergyWorland)
+   else if(mId == ModeId::GalerkinWorland && bcId == Bc::Name::FixedFlux::id() && comp == FieldComponents::Spectral::SCALAR)
+   {
+      throw std::logic_error("Galerkin basis for flux condition is not yet implemented");
+   }
+   else if(mId == ModeId::GalerkinWorland && (bcId == Bc::Name::NoSlip::id() || bcId == Bc::Name::Insulating::id()) && comp == FieldComponents::Spectral::TOR)
    {
       namespace ev = Polynomial::Worland::Evaluator;
       const int nR = (2 * (this->rows()+3) + this->mL);
@@ -99,7 +99,7 @@ void Id::buildOpImpl(Internal::Matrix& mat, const int rows,
       Scalar_t laplh = Scalar_t(this->mL*(this->mL+1));
       mat = laplh*(opFwd.transpose() * opBwd);
    }
-   else if(bid == OrthoId::TorStressFreeSphEnergyWorland)
+   else if(mId == ModeId::GalerkinWorland && bcId == Bc::Name::StressFree::id() && comp == FieldComponents::Spectral::TOR)
    {
       namespace ev = Polynomial::Worland::Evaluator;
       const int nR = (2 * (this->rows()+3) + this->mL);
@@ -121,7 +121,7 @@ void Id::buildOpImpl(Internal::Matrix& mat, const int rows,
       Scalar_t laplh = Scalar_t(this->mL*(this->mL+1));
       mat = laplh*(opFwd.transpose() * opBwd);
    }
-   else if(bid == OrthoId::PolNoSlipSphEnergyWorland)
+   else if(mId == ModeId::GalerkinWorland && bcId == Bc::Name::NoSlip::id() && comp == FieldComponents::Spectral::POL)
    {
       namespace ev = Polynomial::Worland::Evaluator;
       const int nR = (2 * (this->rows()+3) + this->mL);
@@ -143,29 +143,7 @@ void Id::buildOpImpl(Internal::Matrix& mat, const int rows,
       Scalar_t laplh = -Scalar_t(this->mL*(this->mL+1));
       mat = laplh*(opFwd.transpose() * opBwd);
    }
-   else if(bid == OrthoId::PolNoSlipSphEnergyNoLaplWorland)
-   {
-      namespace ev = Polynomial::Worland::Evaluator;
-      const int nR = (2 * (this->rows()+3) + this->mL);
-
-      Internal::Array igrid, iweights;
-      Polynomial::Worland::worland_sphenergy_t::Rule quad;
-      quad.computeQuadrature(igrid, iweights, nR);
-
-      Polynomial::Worland::Wnl bW;
-      Internal::Matrix opBwd(igrid.size(), this->rows());
-      bW.compute<Internal::MHDFloat>(opBwd, opBwd.cols(), this->mL, igrid,
-            Internal::Array(), ev::Set());
-
-      Internal::Matrix opFwd(igrid.size(), this->rows());
-
-      Basis::OrthogonalValueD1 G(this->mL, Basis::OrthoId::PolSphEnergy, 1.0);
-      G.basis(opFwd, igrid, iweights);
-
-      Scalar_t laplh = -Scalar_t(this->mL*(this->mL+1));
-      mat = laplh*(opFwd.transpose() * opBwd);
-   }
-   else if(bid == OrthoId::PolStressFreeSphEnergyWorland)
+   else if(mId == ModeId::GalerkinWorland && bcId == Bc::Name::StressFree::id() && comp == FieldComponents::Spectral::POL)
    {
       namespace ev = Polynomial::Worland::Evaluator;
       const int nR = (2 * (this->rows()+3) + this->mL);
@@ -187,29 +165,7 @@ void Id::buildOpImpl(Internal::Matrix& mat, const int rows,
       Scalar_t laplh = -Scalar_t(this->mL*(this->mL+1));
       mat = laplh*(opFwd.transpose() * opBwd);
    }
-   else if(bid == OrthoId::PolStressFreeSphEnergyNoLaplWorland)
-   {
-      namespace ev = Polynomial::Worland::Evaluator;
-      const int nR = (2 * (this->rows()+3) + this->mL);
-
-      Internal::Array igrid, iweights;
-      Polynomial::Worland::worland_sphenergy_t::Rule quad;
-      quad.computeQuadrature(igrid, iweights, nR);
-
-      Polynomial::Worland::Wnl bW;
-      Internal::Matrix opBwd(igrid.size(), this->rows());
-      bW.compute<Internal::MHDFloat>(opBwd, opBwd.cols(), this->mL, igrid,
-            Internal::Array(), ev::Set());
-
-      Internal::Matrix opFwd(igrid.size(), this->rows());
-
-      Basis::OrthogonalValueD2 G(this->mL, Basis::OrthoId::PolSphEnergy, 1.0);
-      G.basis(opFwd, igrid, iweights);
-
-      Scalar_t laplh = -Scalar_t(this->mL*(this->mL+1));
-      mat = laplh*(opFwd.transpose() * opBwd);
-   }
-   else if(bid == OrthoId::PolInsulatingSphEnergyWorland)
+   else if(mId == ModeId::GalerkinWorland && bcId == Bc::Name::Insulating::id() && comp == FieldComponents::Spectral::POL)
    {
       namespace ev = Polynomial::Worland::Evaluator;
       const int nR = (2 * (this->rows()+2) + this->mL);

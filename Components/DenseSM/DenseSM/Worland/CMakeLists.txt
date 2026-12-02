@@ -29,6 +29,7 @@ quicc_target_sources(${QUICC_CURRENT_COMPONENT_LIB} ${QUICC_CMAKE_SRC_VISIBILITY
   Tools.cpp
   ITauOperator.cpp
   Id.cpp
+  IdPolNsNl.cpp
   SLapl.cpp
   SLapl2.cpp
 )

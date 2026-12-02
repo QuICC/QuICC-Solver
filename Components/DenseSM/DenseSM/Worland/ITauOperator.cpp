@@ -19,8 +19,8 @@ namespace DenseSM {
 namespace Worland {
 
 ITauOperator::ITauOperator(const int rows, const int cols,
-   const Scalar_t alpha, const Scalar_t dBeta, const int l, const std::size_t bId) :
-    IWorlandOperator(rows, cols, alpha, dBeta), mL(l), mBId(bId)
+   const Scalar_t alpha, const Scalar_t dBeta, const int l, const std::size_t bcId, const FieldComponents::Spectral::Id compId,  const std::size_t mId) :
+    IWorlandOperator(rows, cols, alpha, dBeta), mL(l), mBId(bcId), mCompId(compId), mMId(mId)
 {
 }
 
