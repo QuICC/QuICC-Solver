@@ -1,5 +1,7 @@
 set(tags
   ExpEuler
+  ExpSrRk3
+  ExpSrRk4
   )
 
 include(RegisterTags)

@@ -27,8 +27,6 @@
 #include "QuICC/PhysicalNames/Velocity.hpp"
 #include "QuICC/Pseudospectral/Coordinator.hpp"
 #include "QuICC/PseudospectralTag/Prognostic.hpp"
-#include "QuICC/Register/Rhs.hpp"
-#include "QuICC/Register/Solution.hpp"
 #include "QuICC/Register/Temporary.hpp"
 #include "QuICC/Timestep/IScheme.hpp"
 #include "QuICC/Timestep/Interface.hpp"
@@ -143,12 +141,12 @@ protected:
    /**
     * @brief Update equation input to solver
     */
-   void getInput();
+   void getInput(const StepStatus& status);
 
    /**
     * @brief Transfer solution from solver
     */
-   void transferOutput();
+   void transferOutput(const StepStatus& status);
 
    /**
     * @brief Translate equations to functor data
@@ -332,13 +330,13 @@ void Interface<TScheme>::getExplicitInput(const std::size_t opId,
 }
 
 template <typename TScheme>
-void Interface<TScheme>::getInput()
+void Interface<TScheme>::getInput(const StepStatus& status)
 {
    Profiler::RegionFixture<2> fix("Timestep-input");
 
    auto bFunc = std::make_shared<Functors::ApplyConstraintFunctor>(this->mspData, SolveTiming::Before::id());
    using OpFunctor = Functors::GetInputFunctor<TSFunctor>;
-   auto pvFunc = std::make_shared<OpFunctor>(this->mspData, this->mpTsFunc, Register::Rhs::id(), 1);
+   auto pvFunc = std::make_shared<OpFunctor>(this->mspData, this->mpTsFunc, status.rhsId, status.rhsCol);
    auto pFunc = std::make_shared<Functors::InputFunctor<OpFunctor, false>>(this->mspData, pvFunc, this->mpFieldIdMap, this->_mem);
    auto aFunc = std::make_shared<Functors::DoNothingFunctor>();
    Functors::ProcessRangeFunctor processor(bFunc, pFunc, aFunc, *this->mBaseItIds.rbegin());
@@ -346,15 +344,15 @@ void Interface<TScheme>::getInput()
 }
 
 template <typename TScheme>
-void Interface<TScheme>::transferOutput()
+void Interface<TScheme>::transferOutput(const StepStatus& status)
 {
    Profiler::RegionFixture<2> fix("Timestep-output");
 
    auto bFunc = std::make_shared<Functors::DoNothingFunctor>();
    using OpFunctor = Functors::TransferOutputFunctor<TSFunctor>;
-   auto pvFunc = std::make_shared<OpFunctor>(this->mspData, this->mpTsFunc, Register::Solution::id(), 0);
+   auto pvFunc = std::make_shared<OpFunctor>(this->mspData, this->mpTsFunc, status.solId, status.solCol);
    using CorrFunctor = Functors::TransferCorrectionFunctor<TSFunctor>;
-   auto cvFunc = std::make_shared<CorrFunctor>(this->mspData, this->mpTsFunc, Register::Solution::id(), 0);
+   auto cvFunc = std::make_shared<CorrFunctor>(this->mspData, this->mpTsFunc, status.solId, status.solCol);
    auto pFunc = std::make_shared<Functors::OutputFunctor<OpFunctor, CorrFunctor>>(this->mspData, pvFunc, cvFunc, this->mpFieldIdMap, this->_mem);
    auto aFunc = std::make_shared<Functors::DoNothingFunctor>();
    Functors::ProcessRangeFunctor processor(bFunc, pFunc, aFunc, *this->mBaseItIds.rbegin());
@@ -394,30 +392,37 @@ void Interface<TScheme>::stepForward(const ScalarEquation_range& scalEq_ignore,
    const VectorEquation_range& vectEq_ignore, const ScalarVariable_map& scalVar,
    const VectorVariable_map& vectVar)
 {
-   DebuggerMacro_msg("Time integration sub-step", 2);
+   StepStatus status;
 
-   auto progFunc = std::make_shared<Functors::CallExplicitPrognosticFunctor<TSFunctor>>(this->mspData, this->mpTsFunc, Register::Rhs::id(), 1, *this->mBaseItIds.rbegin(), this->mpFieldIdMap, this->_mem);
-   this->mpPseudo->evolveUntilPrognostic(this->mBaseItIds, false, progFunc);
+   bool isIntegrating = true;
+   while(isIntegrating)
+   {
+      DebuggerMacro_msg("Time integration sub-step", 2);
 
-   // Update the equation input to the timestepper
-   this->getInput();
+      auto progFunc = std::make_shared<Functors::CallExplicitPrognosticFunctor<TSFunctor>>(this->mspData, this->mpTsFunc, status.rhsId, status.rhsCol, *this->mBaseItIds.rbegin(), this->mpFieldIdMap, this->_mem);
+      this->mpPseudo->evolveUntilPrognostic(this->mBaseItIds, false, progFunc);
 
-   // Solve all the linear systems
-   Profiler::RegionStart<2>("Timestep-solve");
-   this->mSolverCoord.stepForward();
-   Profiler::RegionStop<2>("Timestep-solve");
+      // Update the equation input to the timestepper
+      this->getInput(status);
 
-   // Transfer timestep output back to equations
-   this->transferOutput();
+      // Solve all the linear systems
+      Profiler::RegionStart<2>("Timestep-solve");
+      status = this->mSolverCoord.stepForward();
+      Profiler::RegionStop<2>("Timestep-solve");
 
-   // Reset solvers
-   this->mSolverCoord.resetSolvers();
+      // Transfer timestep output back to equations
+      this->transferOutput(status);
 
-   // Update current time
-   this->mTime =
-      this->mRefTime + this->timestep();
+      // Reset solvers
+      this->mSolverCoord.resetSolvers();
 
-   this->mpPseudo->evolveAfterPrognostic(this->mBaseItIds, true);
+      // Update current time
+      this->mTime =
+         this->mRefTime + status.fraction * this->timestep();
+
+      this->mpPseudo->evolveAfterPrognostic(this->mBaseItIds, status.finished);
+      isIntegrating = !status.finished;
+   }
 }
 
 template <typename TScheme>

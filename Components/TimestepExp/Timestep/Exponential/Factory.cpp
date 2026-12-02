@@ -9,8 +9,12 @@
 // Project includes
 //
 #include "QuICC/Timestep/Id/ExpEuler.hpp"
+#include "QuICC/Timestep/Id/ExpSrRk3.hpp"
+#include "QuICC/Timestep/Id/ExpSrRk4.hpp"
 #include "Timestep/Exponential/Factory.hpp"
 #include "Timestep/Exponential/ExpEuler.hpp"
+#include "Timestep/Exponential/ExpSrRk3.hpp"
+#include "Timestep/Exponential/ExpSrRk4.hpp"
 #include "Timestep/Exponential/Interface.hpp"
 
 namespace QuICC {
@@ -30,6 +34,18 @@ std::shared_ptr<Timestep::Interface> makeInterface(const std::size_t schemeId,
    if (schemeId == Id::ExpEuler::id())
    {
       iface = std::make_shared<Interface<ExpEuler>>(time, cfl, maxError, scalEq,
+         vectEq, pseudo);
+   }
+
+   if (schemeId == Id::ExpSrRk3::id())
+   {
+      iface = std::make_shared<Interface<ExpSrRk3>>(time, cfl, maxError, scalEq,
+         vectEq, pseudo);
+   }
+
+   if (schemeId == Id::ExpSrRk4::id())
+   {
+      iface = std::make_shared<Interface<ExpSrRk4>>(time, cfl, maxError, scalEq,
          vectEq, pseudo);
    }
 

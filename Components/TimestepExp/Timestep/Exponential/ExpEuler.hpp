@@ -22,8 +22,7 @@ namespace Timestep {
 namespace Exponential {
 
 /**
- * @brief Implementation of an implicit/explicit Euler scheme of
- * order 1
+ * @brief Implementation of an exponential Euler scheme of order 2
  */
 class ExpEuler: public IExpScheme
 {
@@ -31,7 +30,7 @@ public:
    /**
     * @brief Constructor
     */
-   ExpEuler();
+   ExpEuler() = default;
 
    /**
     * @brief Destructor
@@ -39,8 +38,12 @@ public:
    virtual ~ExpEuler() = default;
 
    /**
-    * @brief Number of substeps for final step (this is +1 compared to
-    * theoretical value due to implementation)
+    * @brief ID
+    */
+   std::size_t id() const final;
+
+   /**
+    * @brief Number of substeps for final step
     */
    int steps() const final;
 
@@ -48,6 +51,11 @@ public:
     * @brief Order of the scheme
     */
    int order() const final;
+
+   /**
+    * @brief Max phi order
+    */
+   int maxPhiOrder() const final;
 
    /**
     * @brief Scheme has embedded lower order scheme?
@@ -58,6 +66,16 @@ public:
     * @brief Name of the scheme
     */
    std::string name() const final;
+
+   /**
+    * @brief C coefficient
+    */
+   double c(const int i) const final;
+
+   /**
+    * @brief alpha coefficient
+    */
+   double alpha(const int i, const int j) const final;
 
 protected:
 

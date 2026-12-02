@@ -72,6 +72,11 @@ class AugmentedJacobianFunctor
       void operator()(Eigen::Ref<Matrix> out, Eigen::Ref<Matrix> in)  const;
 
       /**
+       * @brief Apply augmented Jacobian, general call
+       */
+      void operator()(Eigen::Ref<Matrix> out, Eigen::Ref<Matrix> in, const MHDFloat c, const bool augmentJacobian)  const;
+
+      /**
        * @brief Update B of augmented matrix
        */
       void updateB(const Matrix &matB);

@@ -78,9 +78,19 @@ template <typename TData> void flatten2Real(Matrix& y, const View::View<MHDCompl
 void unflatten2Complex(View::View<MHDComplex, View::Attributes<View::DimLevelType<View::dense_t, View::dense_t>>>& y, const Matrix& x, const std::size_t startRow, const std::size_t col);
 
 /**
+ * @brief Compute y.col(jy) = a*y.col(jx)
+ */
+void duplicateCol(Matrix& y, const int jy, const int jx, const MHDFloat a);
+
+/**
  * @brief Compute y = a*x + y
  */
 void computeAXPY(Matrix& y, const MHDFloat a, const Matrix& x);
+
+/**
+ * @brief Compute y = a*x + y on single column
+ */
+void computeAXPY(Matrix& y, const int jy, const MHDFloat a, const Matrix& x, const int jx);
 
 /**
  * @brief Compute y = a*x + y
@@ -228,6 +238,43 @@ inline void computeAXPY(Matrix& y, const MHDFloat a, const Matrix& x)
       else
       {
          y += a*x;
+      }
+   }
+}
+
+inline void duplicateCol(Matrix& y, const int jy, const int jx, const MHDFloat a)
+{
+   assert(jx < y.cols());
+   assert(jy < y.cols());
+
+   if(a != 0)
+   {
+      if(a == 1.0)
+      {
+         y.col(jy) = y.col(jx);
+      }
+      else
+      {
+         y.col(jy) += a*y.col(jx);
+      }
+   }
+}
+
+inline void computeAXPY(Matrix& y, const int jy, const MHDFloat a, const Matrix& x, const int jx)
+{
+   assert(x.rows() == y.rows());
+   assert(jx < x.cols());
+   assert(jy == y.cols());
+
+   if(a != 0)
+   {
+      if(a == 1.0)
+      {
+         y.col(jy) += x.col(jx);
+      }
+      else
+      {
+         y.col(jy) += a*x.col(jx);
       }
    }
 }

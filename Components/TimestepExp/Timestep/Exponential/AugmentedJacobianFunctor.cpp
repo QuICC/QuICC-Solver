@@ -67,7 +67,7 @@ void AugmentedJacobianFunctor::operator()(Eigen::Ref<Matrix> out, Eigen::Ref<Mat
    this->mpHandle->col(0) = (this->mDt)*in.topRows(this->mAn);
 
    this->applyJacobian();
-   
+
    // Copy data from handle
    out.topRows(this->mAn) = this->mpHandle->col(0);
 
@@ -76,6 +76,46 @@ void AugmentedJacobianFunctor::operator()(Eigen::Ref<Matrix> out, Eigen::Ref<Mat
    out.topRows(this->mAn) += this->matB * in.bottomRows(this->mBn);
    out.block(this->mAn, 0, this->mBn-1, out.cols()) = in.block(this->mAn + 1, 0, this->mBn-1, in.cols());
    out.bottomRows(1).array() = 0;
+}
+
+void AugmentedJacobianFunctor::operator()(Eigen::Ref<Matrix> out, Eigen::Ref<Matrix> in, const MHDFloat c, const bool augmentJacobian) const
+{
+   DebuggerMacro_msg("Applying augmented Jacobian", 2);
+
+   assert(in.rows() == this->mN);
+   assert(out.rows() == this->mN);
+   assert(in.cols() == 1);
+   assert(out.cols() == in.cols());
+   assert(this->mpHandle->rows() == this->mAn);
+
+   if(this->mAn == 0 || this->mBn == 0)
+   {
+      throw std::logic_error("Operators have not been initialized");
+   }
+
+   // Write full jacobian and stop
+   if(false)
+   {
+      this->writeJacobian();
+      QuICCEnv().abort(666);
+   }
+
+   // Copy data into handle
+   this->mpHandle->col(0) = c*in.topRows(this->mAn);
+
+   this->applyJacobian();
+
+   // Copy data from handle
+   out.topRows(this->mAn) = this->mpHandle->col(0);
+
+   if(augmentJacobian)
+   {
+      // Add part from augmented matrix
+      DebuggerMacro_msg("Applying B matrix from augmented Jacobian", 3);
+      out.topRows(this->mAn) += this->matB * in.bottomRows(this->mBn);
+      out.block(this->mAn, 0, this->mBn-1, out.cols()) = in.block(this->mAn + 1, 0, this->mBn-1, in.cols());
+      out.bottomRows(1).array() = 0;
+   }
 }
 
 void AugmentedJacobianFunctor::updateB(const Matrix& matB)

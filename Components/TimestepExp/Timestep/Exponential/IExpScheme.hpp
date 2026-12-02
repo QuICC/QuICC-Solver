@@ -36,6 +36,26 @@ public:
     */
    virtual ~IExpScheme() = default;
 
+   /**
+    * @brief ID
+    */
+   virtual std::size_t id() const = 0;
+
+   /**
+    * @brief Max phi order
+    */
+   virtual int maxPhiOrder() const = 0;
+
+   /**
+    * @brief C coefficient
+    */
+   virtual double c(const int i) const = 0;
+
+   /**
+    * @brief alpha coefficient
+    */
+   virtual double alpha(const int i, const int j) const = 0;
+
 protected:
 
 private:

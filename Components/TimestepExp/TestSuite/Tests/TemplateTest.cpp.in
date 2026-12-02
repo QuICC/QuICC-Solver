@@ -287,8 +287,8 @@ TEST_CASE("Exponential of matrix using KIOPS algorithm p = 0", "[Kiops_p0]")
    PhiFunctor kiops(std::move(kFunc), std::move(eFunc));
 
    int m = 10;
-   kiops.setup(ts, matU);
-   int m_ = kiops.compute(matW, ts, matU, m, PhiFunctor::Task::II);
+   kiops.setup(ts, matU, matU.cols()-1);
+   int m_ = kiops.compute(matW, ts, matU, matU.cols()-1, m, PhiFunctor::Task::II);
 
    std::cerr << "Output m = " << m_ << std::endl;
    std::cerr << matW.transpose() << std::endl;
@@ -329,8 +329,8 @@ TEST_CASE("Exponential of matrix using KIOPS algorithm p = 1", "[Kiops_p1]")
    PhiFunctor kiops(std::move(kFunc), std::move(eFunc));
 
    int m = 10;
-   kiops.setup(ts, matU);
-   int m_ = kiops.compute(matW, ts, matU, m, PhiFunctor::Task::II);
+   kiops.setup(ts, matU, matU.cols()-1);
+   int m_ = kiops.compute(matW, ts, matU, matU.cols()-1, m, PhiFunctor::Task::II);
 
    std::cerr << "Output m = " << m_ << std::endl;
    std::cerr << matW.transpose() << std::endl;
@@ -368,8 +368,47 @@ TEST_CASE("Exponential of matrix using KIOPS algorithm p = 1, b_0 = 0", "[Kiops_
    PhiFunctor kiops(std::move(kFunc), std::move(eFunc));
 
    int m = 10;
-   kiops.setup(ts, matU);
-   int m_ = kiops.compute(matW, ts, matU, m, PhiFunctor::Task::II);
+   kiops.setup(ts, matU, matU.cols()-1);
+   int m_ = kiops.compute(matW, ts, matU, matU.cols()-1, m, PhiFunctor::Task::II);
+
+   std::cerr << "Output m = " << m_ << std::endl;
+   std::cerr << matW.transpose() << std::endl;
+}
+
+TEST_CASE("Exponential of matrix using KIOPS algorithm p = 1, b_0 = 0, task I", "[Kiops_p1_zero_I]")
+{
+   // Init Environment
+   QuICC::QuICCEnv();
+
+   Catch::StringMaker<double>::precision = 15;
+
+   using namespace ::QuICC;
+
+   int n = 20;
+
+   std::vector<double> ts = {3./4.};
+   Matrix matW = Matrix::Zero(n, ts.size());
+   Matrix matU = Matrix::Ones(n, 2);
+   matU.col(0).setZero();
+
+   typedef currentts::TestAugmentedAFunctor AFunctor;
+   auto aFunc = std::make_shared<AFunctor>(n, 1);
+
+   typedef Timestep::Exponential::Functors::StandardInnerProduct InnerProduct;
+   typedef Timestep::Exponential::Functors::OrthoCgs2Functor<InnerProduct> OrthoType;
+   typedef Timestep::Exponential::IomKrylov<AFunctor,OrthoType> KrylovType;
+   auto iFunc = std::make_shared<InnerProduct>();
+   auto oFunc = std::make_shared<OrthoType>(iFunc, n+1);
+   auto kFunc = std::make_unique<KrylovType>(aFunc, oFunc, 1e-10);
+   typedef Timestep::Exponential::HighamExponential ExpType;
+   auto eFunc = std::make_unique<ExpType>();
+
+   typedef Timestep::Exponential::Kiops<KrylovType, ExpType> PhiFunctor;
+   PhiFunctor kiops(std::move(kFunc), std::move(eFunc));
+
+   int m = 10;
+   kiops.setup(ts, matU, matU.cols()-1);
+   int m_ = kiops.compute(matW, ts, matU, matU.cols()-1, m, PhiFunctor::Task::I);
 
    std::cerr << "Output m = " << m_ << std::endl;
    std::cerr << matW.transpose() << std::endl;
@@ -436,8 +475,8 @@ TEST_CASE("Exponential of matrix using KIOPS algorithm, p = 0", "[Kiops_p_zero]"
    typedef Timestep::Exponential::Kiops<KrylovType, ExpType> LinCombExpType;
    LinCombExpType kiops(std::move(kFunc), std::move(eFunc));
    int m = 10;
-   kiops.setup(ts, matU);
-   int m_ = kiops.compute(matW, ts, matU, m, LinCombExpType::Task::II);
+   kiops.setup(ts, matU, matU.cols()-1);
+   int m_ = kiops.compute(matW, ts, matU, matU.cols()-1, m, LinCombExpType::Task::II);
 
    std::cerr << "Output m = " << m_ << std::endl;
    std::cerr << matW.transpose() << std::endl;

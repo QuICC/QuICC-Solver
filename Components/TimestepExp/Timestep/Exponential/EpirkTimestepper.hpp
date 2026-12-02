@@ -27,8 +27,10 @@
 #include "Timestep/Exponential/IExpScheme.hpp"
 #include "Timestep/Exponential/Kiops.hpp"
 #include "Timestep/Exponential/IomKrylov.hpp"
+#include "Timestep/Exponential/EpirkConfig.hpp"
 #include "Timestep/Exponential/HighamExponential.hpp"
 #include "Timestep/Exponential/AugmentedJacobianFunctor.hpp"
+#include "Timestep/Exponential/StepStatus.hpp"
 #include "Timestep/Exponential/details/TimesteppperTools.hpp"
 #include "Timestep/Exponential/Functors/OrthoCgs2Functor.hpp"
 #include "Timestep/Exponential/Functors/StandardInnerProduct.hpp"
@@ -176,7 +178,7 @@ public:
    /**
     * @brief Compute timestep
     */
-   void stepForward();
+   StepStatus stepForward();
 
    /**
     * @brief Build the scheme operators
@@ -239,6 +241,16 @@ protected:
    void updateSolver(const std::size_t opId);
 
    /**
+    * @brief Compute timestep for single step methods
+    */
+   StepStatus stepForwardOneStep();
+
+   /**
+    * @brief Compute timestep for mixed (vertical/horizontal) multistep method
+    */
+   StepStatus stepForwardMixedSr34();
+
+   /**
     * @brief Timestepping scheme
     */
    std::shared_ptr<IExpScheme> mspScheme;
@@ -257,32 +269,12 @@ private:
    /**
     * @brief Krylov convergence tolerance
     */
-   const double mcKrylovTol;
+   const EpirkConfig mcCfg;
 
    /**
-    * @brief Krylov orthogonalization order
+    * @brief Current step
     */
-   const int mcKrylovOrder;
-
-   /**
-    * @brief Phi convergence tolerance
-    */
-   const double mcPhiTol;
-
-   /**
-    * @brief Phi delta
-    */
-   const double mcPhiDelta;
-
-   /**
-    * @brief Phi minimum size of Krylov subspace
-    */
-   const int mcPhiMmin;
-
-   /**
-    * @brief Phi maximum size of Krylov subspace
-    */
-   const int mcPhiMmax;
+   int mStep;
 
    /**
     * @brief Current timestep
@@ -332,7 +324,7 @@ private:
 
 template <typename TOperator, typename TData, typename TImpl>
 EpirkTimestepper<TOperator, TData, TImpl>::EpirkTimestepper()
-   : mIsInitialized(false), mcKrylovTol(1e-12), mcKrylovOrder(128), mcPhiTol(1e-12), mcPhiDelta(1.4), mcPhiMmin(10), mcPhiMmax(128), mDt(-1), mRhsId(Register::Rhs::id()), mRhsCol(1), mKrylovM(10)
+   : mIsInitialized(false), mcCfg(), mStep(0), mDt(-1), mRhsId(Register::Rhs::id()), mRhsCol(1), mKrylovM(10)
 {}
 
 template <typename TOperator, typename TData, typename TImpl>
@@ -343,24 +335,19 @@ void EpirkTimestepper<TOperator, TData, TImpl>::setScheme(
 }
 
 template <typename TOperator, typename TData, typename TImpl>
-void EpirkTimestepper<TOperator, TData, TImpl>::stepForward()
+StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForward()
 {
-   std::vector<double> ts = {1};
-   auto& matW = this->reg(Register::Intermediate::id());
-   auto& matU = this->reg(Register::Rhs::id());
-   this->mpJac->setMatrixHandle(this->reg(Register::Temporary::id()));
-
-   if constexpr(std::is_same_v<InnerProduct, Functors::EnergyInnerProduct>)
+   StepStatus status;
+   if(this->mspScheme->steps() == 1)
    {
-      this->mpJac->configureInnerProduct(this->mpInProd);
-      this->mpInProd->setWorkspaceHandle(this->reg(Register::Workspace::id()));
+      status = this->stepForwardOneStep();
+   }
+   else
+   {
+      status = this->stepForwardMixedSr34();
    }
 
-   this->mpPhi->setup(ts, matU);
-   this->mKrylovM = this->mpPhi->compute(matW, ts, matU, this->mKrylovM, PhiFunctor::Task::I);
-   this->mpPhi->printInfo();
-
-   details::computeAXPY(this->reg(Register::Solution::id()), this->mDt, matW);
+   return status;
 }
 
 template <typename TOperator,typename TData,typename TImpl> bool EpirkTimestepper<TOperator,TData,TImpl>::isInitialized() const
@@ -388,10 +375,10 @@ template <typename TOperator,typename TData,typename TImpl> void  EpirkTimestepp
    {
       this->mpInProd = std::make_shared<InnerProduct>();
    }
-   auto oFunc = std::make_shared<OrthoFunctor>(this->mpInProd, this->mcKrylovOrder);
-   auto kFunc = std::make_unique<KrylovFunctor>(this->mpJac, oFunc, this->mcKrylovTol);
+   auto oFunc = std::make_shared<OrthoFunctor>(this->mpInProd, this->mcCfg.krylovOrder);
+   auto kFunc = std::make_unique<KrylovFunctor>(this->mpJac, oFunc, this->mcCfg.krylovTol);
 
-   this->mpPhi = std::make_unique<PhiFunctor>(std::move(kFunc), std::move(eFunc), this->mcPhiTol, this->mcPhiDelta, this->mcPhiMmin, this->mcPhiMmax);
+   this->mpPhi = std::make_unique<PhiFunctor>(std::move(kFunc), std::move(eFunc), this->mcCfg.phiTol, this->mcCfg.phiDelta, this->mcCfg.phiMmin, this->mcCfg.phiMmax);
 }
 
 template <typename TOperator, typename TData, typename TImpl>
@@ -406,12 +393,12 @@ void EpirkTimestepper<TOperator, TData, TImpl>::addStorage(
    std::vector<std::size_t> ids = {
       Register::Solution::id()
    };
-   this->addRegister(rows, 1, ids);
+   this->addRegister(rows, this->mspScheme->steps()+1, ids);
 
    ids = {
       Register::Rhs::id()
    };
-   this->addRegister(rows, 2, ids);
+   this->addRegister(rows, this->mspScheme->maxPhiOrder() + 1, ids);
 
    ids = {
       Register::Intermediate::id()
@@ -427,7 +414,8 @@ void EpirkTimestepper<TOperator, TData, TImpl>::addStorage(
 
 template <typename TOperator,typename TData,typename TImpl> void EpirkTimestepper<TOperator,TData,TImpl>::resetSolver()
 {
-   this->reg(this->mRhsId).setZero();
+   this->reg(this->mRhsId).col(0).setZero();
+   this->reg(this->mRhsId).col(this->mRhsCol).setZero();
 }
 
 template <typename TOperator,typename TData,typename TImpl> void EpirkTimestepper<TOperator,TData,TImpl>::initSolver()
@@ -651,6 +639,151 @@ template <typename TOperator,typename TData,typename TImpl> void EpirkTimesteppe
          throw std::logic_error("Matrix factorization failed!");
       }
    }
+}
+
+template <typename TOperator, typename TData, typename TImpl>
+StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardOneStep()
+{
+   std::vector<double> ts = {1};
+   auto& matW = this->reg(Register::Intermediate::id());
+   auto& matU = this->reg(Register::Rhs::id());
+   this->mpJac->setMatrixHandle(this->reg(Register::Temporary::id()));
+
+   if constexpr(std::is_same_v<InnerProduct, Functors::EnergyInnerProduct>)
+   {
+      this->mpJac->configureInnerProduct(this->mpInProd);
+      this->mpInProd->setWorkspaceHandle(this->reg(Register::Workspace::id()));
+   }
+   matU.col(1) *= this->mDt;
+
+   this->mpPhi->setup(ts, matU, 1);
+   this->mKrylovM = this->mpPhi->compute(matW, ts, matU, 1, this->mKrylovM, PhiFunctor::Task::I);
+   this->mpPhi->printInfo();
+
+   details::computeAXPY(this->reg(Register::Solution::id()), 0, 1.0, matW, 0);
+
+   StepStatus status(true, 1.0);
+   return status;
+}
+
+template <typename TOperator, typename TData, typename TImpl>
+StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardMixedSr34()
+{
+   auto pSch = this->mspScheme;
+   StepStatus status(false, 0.0);;
+
+   // First step: compute vertical Krylov
+   if(this->mStep == 0)
+   {
+      std::vector<double> ts = {};
+      for(int k = 1; k < pSch->steps(); k++)
+      {
+         ts.push_back(pSch->c(k));
+      }
+
+      auto& matW = this->reg(Register::Intermediate::id());
+      auto& matU = this->reg(Register::Rhs::id());
+      this->mpJac->setMatrixHandle(this->reg(Register::Temporary::id()));
+
+      if constexpr(std::is_same_v<InnerProduct, Functors::EnergyInnerProduct>)
+      {
+         this->mpJac->configureInnerProduct(this->mpInProd);
+         this->mpInProd->setWorkspaceHandle(this->reg(Register::Workspace::id()));
+      }
+      matU.col(1) *= this->mDt;
+
+      this->mpPhi->setup(ts, matU, 1);
+      this->mKrylovM = this->mpPhi->compute(matW, ts, matU, 1, this->mKrylovM, PhiFunctor::Task::II);
+      this->mpPhi->printInfo();
+
+      // Copy previous solution
+      details::duplicateCol(this->reg(Register::Solution::id()), 1, 0, 1.0);
+      for(int k = 0; k < pSch->steps()-1; k++)
+      {
+         details::computeAXPY(this->reg(Register::Solution::id()), k+2, -1.0, matW, k);
+      }
+   }
+
+   // Intermediate steps
+   if(this->mStep < pSch->steps() - 1)
+   {
+      auto& matU = this->reg(Register::Rhs::id());
+      // Compute Z_i
+      details::duplicateCol(this->reg(Register::Solution::id()), 0, 1, 1.0);
+      details::computeAXPY(this->reg(Register::Solution::id()), 0, -1.0, this->reg(Register::Solution::id()), this->mStep+2);
+
+      this->mRhsCol += 1;
+      status.fraction = pSch->c(this->mStep+1);
+   }
+   // Last step compute horizontal Krylov
+   else
+   {
+      std::vector<double> ts = {1};
+      auto& matW = this->reg(Register::Intermediate::id());
+      auto& matU = this->reg(Register::Rhs::id());
+      this->mpJac->setMatrixHandle(this->reg(Register::Temporary::id()));
+
+      if constexpr(std::is_same_v<InnerProduct, Functors::EnergyInnerProduct>)
+      {
+         this->mpJac->configureInnerProduct(this->mpInProd);
+         this->mpInProd->setWorkspaceHandle(this->reg(Register::Workspace::id()));
+      }
+
+      auto&& jac = *this->mpJac;
+      if(pSch->order() == 3)
+      {
+         // Compute -J(Z_1 - y_n)
+         jac(matU.col(3), this->reg(Register::Solution::id()).col(2), 1.0, false);
+
+         // Compute residual a_31 h r(Z_1), r(Z_1) = f(Z_1) - f(y_n) - J(Z_1 - y_n)
+         matU.col(3) += matU.col(2);
+         matU.col(3) *= this->mDt;
+         matU.col(3) -= matU.col(1);
+         matU.col(3) *= pSch->alpha(3,1);
+      }
+      else
+      {
+         // Compute -J(Z_1 - y_n)
+         jac(matU.col(0), this->reg(Register::Solution::id()).col(2), 1.0, false);
+
+         // Compute residual r(Z_1) = f(Z_1) - f(y_n) - J(Z_1 - y_n)
+         matU.col(0) += matU.col(2);
+         matU.col(0) *= this->mDt;
+         matU.col(0) -= matU.col(1);
+
+         // Compute -J(Z_2 - y_n)
+         jac(matU.col(2), this->reg(Register::Solution::id()).col(3), 1.0, false);
+
+         // Compute residual r(Z_2) = f(Z_2) - f(y_n) - J(Z_2 - y_n)
+         matU.col(2) += matU.col(3);
+         matU.col(2) *= this->mDt;
+         matU.col(2) -= matU.col(1);
+
+         matU.col(3) = pSch->alpha(3,1) * matU.col(0) + pSch->alpha(3,2) * matU.col(2);
+         matU.col(4) = pSch->alpha(4,1) * matU.col(0) + pSch->alpha(4,2) * matU.col(2);
+      }
+
+      // Zero phi_0 and phi_2 part
+      matU.col(0).setZero();
+      matU.col(2).setZero();
+
+      this->mpPhi->setup(ts, matU, pSch->maxPhiOrder());
+      this->mKrylovM = this->mpPhi->compute(matW, ts, matU, pSch->maxPhiOrder(), this->mKrylovM, PhiFunctor::Task::I);
+      this->mpPhi->printInfo();
+
+      details::duplicateCol(this->reg(Register::Solution::id()), 0, 1, 1.0);
+      details::computeAXPY(this->reg(Register::Solution::id()), 0, 1.0, matW, 0);
+
+      this->mRhsCol = 1;
+      status.finished = true;
+      status.fraction = 1.0;
+   }
+
+   // Increment step counter
+   this->mStep = (this->mStep + 1) % pSch->steps();
+   status.rhsCol = this->mRhsCol;
+
+   return status;
 }
 
 } // namespace Exponential

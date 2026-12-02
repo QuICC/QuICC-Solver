@@ -54,12 +54,19 @@ public:
    /**
     * @brief setup
     */
-   void setup(const std::vector<double>& ts, const Matrix& matU);
+   void setup(const std::vector<double>& ts, const Matrix& matU, const int p);
 
    /**
     * @brief Compute action of phi
+    *
+    * @param matW
+    * @param ts   List of of times to evaluate
+    * @param matU Matrix of vectors (cols > p)
+    * @param p    Highest phi order
+    * @param m    Current Krylov order
+    * @param Task Type of take: I: compute linear combination, II: single phi at multiple time values
     */
-   int compute(Matrix& matW, const std::vector<double>& ts, const Matrix& matU, const int m, const Task task) const;
+   int compute(Matrix& matW, const std::vector<double>& ts, const Matrix& matU, const int p, const int m, const Task task) const;
 
    /**
     * @brief Access Krylov subspace functor
@@ -110,7 +117,7 @@ private:
    /**
     * @brief Define action of augmented A
     */
-   void defineAugmentedA(const Matrix& matU);
+   void defineAugmentedA(const Matrix& matU, const int p);
 
    /**
     * @brief Set safety factors
@@ -174,31 +181,35 @@ Kiops<TKrylov, TExponential>::Kiops(std::unique_ptr<TKrylov>&& k, std::unique_pt
 {}
 
 template <typename TKrylov, typename TExponential>
-void Kiops<TKrylov, TExponential>::setup(const std::vector<double>& ts, const Matrix& matU)
+void Kiops<TKrylov, TExponential>::setup(const std::vector<double>& ts, const Matrix& matU, const int p)
 {
    this->setSafety(ts);
 
-   this->defineAugmentedA(matU);
+   this->defineAugmentedA(matU, p);
 }
 
 template <typename TKrylov, typename TExponential>
-void Kiops<TKrylov, TExponential>::defineAugmentedA(const Matrix& matU)
+void Kiops<TKrylov, TExponential>::defineAugmentedA(const Matrix& matU, const int p)
 {
    Matrix matB;
    MHDFloat normB;
-   if(matU.cols() > 1)
-   {
-      matB = matU.rightCols(matU.cols()-1).rowwise().reverse();
-      normB = details::compute1Norm(matB);
-   }
-   else
+   if(matU.cols() == 1)
    {
       matB = Matrix::Zero(matU.rows(), 1);
       normB = 0;
    }
+   else if(matU.cols() > p)
+   {
+      matB = matU.block(0, 1, matU.rows(), p).rowwise().reverse();
+      normB = details::compute1Norm(matB);
+   }
+   else
+   {
+      throw std::logic_error("Number of vectors doesn't match phi order");
+   }
    this->mNuMu = this->computeNuMu(normB);
 
-   if(matU.cols() > 1)
+   if(p > 0)
    {
       const double& nu = this->mNuMu.first;
       matB.array() *= nu;
@@ -208,7 +219,7 @@ void Kiops<TKrylov, TExponential>::defineAugmentedA(const Matrix& matU)
 }
 
 template <typename TKrylov, typename TExponential>
-int Kiops<TKrylov, TExponential>::compute(Matrix& matW, const std::vector<double>& ts, const Matrix& matU, const int mInit, const Task task) const
+int Kiops<TKrylov, TExponential>::compute(Matrix& matW, const std::vector<double>& ts, const Matrix& matU, const int pp, const int mInit, const Task task) const
 {
    // reset stats
    this->mStats.reset();
@@ -219,7 +230,7 @@ int Kiops<TKrylov, TExponential>::compute(Matrix& matW, const std::vector<double
 
    // Get dimensions
    const int n = matU.rows();
-   const int p = std::max(1, static_cast<int>(matU.cols()) - 1);
+   const int p = std::max(1, pp);
 
    double tNow = 0;
    double tau = tEnd;

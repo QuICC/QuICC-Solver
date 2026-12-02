@@ -17,6 +17,7 @@
 #include "Timestep/Exponential/Tags.hpp"
 #include "Timestep/Exponential/TimestepperInfo.hpp"
 #include "Timestep/Exponential/AugmentedJacobianFunctor.hpp"
+#include "Timestep/Exponential/StepStatus.hpp"
 #ifdef QUICC_DEBUG
 #include "QuICC/PhysicalNames/Coordinator.hpp"
 #include "QuICC/ModelOperator/Coordinator.hpp"
@@ -51,7 +52,7 @@ namespace Exponential {
          /**
           * @brief Constructor
           */
-         TimestepperCoordinator();
+         TimestepperCoordinator() = default;
 
          /**
           * @brief Destructor
@@ -79,7 +80,7 @@ namespace Exponential {
          /**
           * @brief Step forward
           */
-         void stepForward();
+         StepStatus stepForward();
 
          /**
           * @brief Update timestep
@@ -131,10 +132,6 @@ namespace Exponential {
          std::shared_ptr<AugmentedJacobianFunctor> mpJac;
 
    };
-
-   template <template <class,class,typename> class TStepper> TimestepperCoordinator<TStepper, base_t>::TimestepperCoordinator()
-   {
-   }
 
    template <template <class, class, typename> class TStepper>
    void TimestepperCoordinator<TStepper, base_t>::updateTimestep(const MHDFloat dt)
@@ -292,8 +289,10 @@ namespace Exponential {
       return 1.0;
    }
 
-   template <template <class,class,typename> class TStepper> void TimestepperCoordinator<TStepper,base_t>::stepForward()
+   template <template <class,class,typename> class TStepper> StepStatus TimestepperCoordinator<TStepper,base_t>::stepForward()
    {
+      StepStatus status;
+
       // Run timesteppers
       DebuggerMacro_msg("Running timesteppers", 6);
       for(auto& [key,stepData]: this->mSteppers)
@@ -303,9 +302,11 @@ namespace Exponential {
          auto tsWrapper = std::make_shared<AugmentedJacobianFunctor::TsFunctor>(startArr);
          tsWrapper->setStepper(*spStepper);
          this->mpJac->setStepper(tsWrapper);
-         spStepper->stepForward();
+         status = spStepper->stepForward();
       }
       DebuggerMacro_msg("... done", 6);
+
+      return status;
    }
 
 } // Exponential
