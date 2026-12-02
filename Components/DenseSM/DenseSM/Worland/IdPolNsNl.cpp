@@ -94,7 +94,7 @@ void IdPolNsNl::buildOpImpl(Internal::Matrix& mat, const int rows,
    }
    else
    {
-      throw std::logic_error("Not yet implemented");
+      throw std::logic_error("DenseSM::Worland::IdPolNsNl: Not yet implemented");
    }
 }
 
