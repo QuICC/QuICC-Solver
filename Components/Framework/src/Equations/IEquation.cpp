@@ -199,7 +199,7 @@ namespace debug {
 
    void IEquation::initGalerkinStencils(const SharedSimulationBoundary spBcIds, FieldComponents::Spectral::Id compId)
    {
-      if(this->couplingInfo(compId).isGalerkin())
+      if(this->couplingInfo(compId).hasStencil())
       {
          // Get the number of systems
          int nSystems = this->couplingInfo(compId).nSystems();
@@ -429,6 +429,7 @@ namespace debug {
       infoIt.first->second.couplingTools().setRhsN(opInfo.rhsCols, res);
       infoIt.first->second.couplingTools().setSystemN(opInfo.sysN, res, nFields);
       infoIt.first->second.setSizes(nMat, opInfo.tauN, opInfo.galN, opInfo.galShift, opInfo.rhsCols, opInfo.sysN);
+      infoIt.first->second.setStencil(opInfo.hasStencil);
    }
 
    void  IEquation::dispatchModelMatrix(DecoupledZSparse& rModelMatrix, const std::size_t opId, FieldComponents::Spectral::Id compId, const int matIdx, const std::size_t bcType, const Resolution& res, const std::vector<MHDFloat>& eigs) const

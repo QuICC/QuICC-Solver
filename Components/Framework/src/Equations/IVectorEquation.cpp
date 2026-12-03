@@ -73,7 +73,7 @@ namespace Equations {
          bool needInit = this->couplingInfo(*it).hasQuasiInverse();
 
          // Check for Galerkin stencils
-         needInit = needInit || this->couplingInfo(*it).isGalerkin();
+         needInit = needInit || this->couplingInfo(*it).hasStencil();
 
          // Check for explicit linear operators
          CouplingInformation::FieldId_range fRange = this->couplingInfo(*it).explicitRange(ModelOperator::ExplicitLinear::id());

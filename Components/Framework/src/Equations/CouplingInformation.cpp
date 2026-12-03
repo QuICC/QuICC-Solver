@@ -31,7 +31,7 @@ namespace QuICC {
 namespace Equations {
 
    CouplingInformation::CouplingInformation()
-      : mEquationType(TRIVIAL), mHasNonlinear(false), mHasQuasiInverse(false), mHasSource(false), mHasBoundaryValue(false), mIsComplex(true), mIsSplitEquation(false), mIsGalerkin(false), mIndexType(CouplingIndexType::SLOWEST_SINGLE_RHS), mNSystems(0), mFieldIndex(-1), mSolverIndex(-1), mFieldStart(-1)
+      : mEquationType(TRIVIAL), mHasNonlinear(false), mHasQuasiInverse(false), mHasSource(false), mHasBoundaryValue(false), mIsComplex(true), mIsSplitEquation(false), mIsGalerkin(false), mHasStencil(false), mIndexType(CouplingIndexType::SLOWEST_SINGLE_RHS), mNSystems(0), mFieldIndex(-1), mSolverIndex(-1), mFieldStart(-1)
    {
    }
 
@@ -77,6 +77,11 @@ namespace Equations {
    bool CouplingInformation::isGalerkin() const
    {
       return this->mIsGalerkin;
+   }
+
+   bool CouplingInformation::hasStencil() const
+   {
+      return this->mIsGalerkin || this->mHasStencil;
    }
 
    CouplingIndexType CouplingInformation::indexType() const
@@ -220,6 +225,11 @@ namespace Equations {
       this->mIsGalerkin = (this->mGalerkinShifts.sum() > 0);
 
       this->mSystemNs = systemNs;
+   }
+
+   void CouplingInformation::setStencil(const bool hasStencil)
+   {
+      this->mHasStencil = hasStencil;
    }
 
    void CouplingInformation::setSolverIndex(const int idx)

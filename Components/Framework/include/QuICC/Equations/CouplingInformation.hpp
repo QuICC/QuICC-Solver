@@ -107,6 +107,14 @@ namespace Equations {
          bool isGalerkin() const;
 
          /**
+          * @brief Are the solver's unknowns related to the field by a stencil?
+          *
+          * True for a Galerkin system (a nonzero shift) and for a field flagged
+          * as having a stencil that removes no coefficient (setStencil)
+          */
+         bool hasStencil() const;
+
+         /**
           * @brief Get index type
           */
          CouplingIndexType indexType() const;
@@ -245,6 +253,13 @@ namespace Equations {
          void setSizes(const int nSystems, const ArrayI& tauNs, const ArrayI& galerkinNs, const MatrixI& galerkinShifts, const ArrayI& rhsCols, const ArrayI& systemNs);
 
          /**
+          * @brief Flag a stencil that removes no coefficient (a zero galerkin shift)
+          *
+          * @param hasStencil The solver's unknowns are stencil coordinates
+          */
+         void setStencil(const bool hasStencil);
+
+         /**
           * @brief Set the index type
           *
           * @param id   Dimension type id of index
@@ -329,6 +344,11 @@ namespace Equations {
           * @brief Storage for the galerkin flag
           */
          bool mIsGalerkin;
+
+         /**
+          * @brief Storage for the flag of a stencil that removes no coefficient
+          */
+         bool mHasStencil;
 
          /**
           * @brief Storage for the index type

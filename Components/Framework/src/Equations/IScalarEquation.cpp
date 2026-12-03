@@ -70,7 +70,7 @@ namespace Equations {
       bool needInit = this->couplingInfo(FieldComponents::Spectral::SCALAR).hasQuasiInverse();
 
       // Check for Galerkin stencils
-      needInit = needInit || this->couplingInfo(FieldComponents::Spectral::SCALAR).isGalerkin();
+      needInit = needInit || this->couplingInfo(FieldComponents::Spectral::SCALAR).hasStencil();
 
       // Check explicit linear operators
       CouplingInformation::FieldId_range fRange = this->couplingInfo(FieldComponents::Spectral::SCALAR).explicitRange(ModelOperator::ExplicitLinear::id());

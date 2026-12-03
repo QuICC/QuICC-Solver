@@ -59,6 +59,17 @@ namespace Model {
           * @brief Full system size
           */
          ArrayI sysN;
+
+         /**
+          * @brief The solver's unknowns of this field are stencil coordinates
+          * although the stencil removes no coefficient
+          *
+          * A field with a nonzero galerkin shift is treated as stencil-reduced
+          * without this. Set it for a field whose stencil is square without
+          * being the identity (a zero shift), so that the framework builds and
+          * applies its stencil all the same. Off by default.
+          */
+         bool hasStencil = false;
    };
 
 }

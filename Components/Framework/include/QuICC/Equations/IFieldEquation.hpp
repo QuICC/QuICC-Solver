@@ -1119,7 +1119,7 @@ namespace Equations {
       const TData * solution;
       TData tmp;
       int solStart;
-      if(this->couplingInfo(compId).isGalerkin())
+      if(this->couplingInfo(compId).hasStencil())
       {
          // Temporary storage is required
          tmp = TData(this->couplingInfo(compId).tauN(matIdx), this->couplingInfo(compId).rhsCols(matIdx));

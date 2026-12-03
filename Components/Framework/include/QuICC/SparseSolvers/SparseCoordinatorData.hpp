@@ -487,7 +487,7 @@ namespace Solver {
       // Get solver input
       for(std::size_t i = 0; i < (*solIt)->nSystem(); i++)
       {
-         if(spEq->couplingInfo(id.second).isGalerkin())
+         if(spEq->couplingInfo(id.second).hasStencil())
          {
             Equations::solveStencilUnknown(*spEq, id.second, (*solIt)->rSolution(i), i, (*solIt)->startRow(id,i));
          }
