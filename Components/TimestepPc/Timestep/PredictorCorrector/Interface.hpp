@@ -212,17 +212,13 @@ void Interface<TScheme>::adaptTimestep(const Matrix& cfl)
 
       DebuggerMacro_start("Complex operator update", 0);
       // Update solvers from complex operator, complex field steppers
-      Solver::updateSolvers<SolverImplementationType,
-         typename Solver::SparseCoordinatorBase<
-            SolverImplementationType>::ComplexSolver_iterator>(
+      Solver::updateSolvers<typename SolverCoordinator::ComplexSolver_iterator>(
          this->mSolverCoord);
       DebuggerMacro_stop("Complex operator solver update t = ", 0);
 
       DebuggerMacro_start("Real operator solver update", 0);
       // Update solvers from real operator, complex field steppers
-      Solver::updateSolvers<SolverImplementationType,
-         typename Solver::SparseCoordinatorBase<
-            SolverImplementationType>::RealSolver_iterator>(this->mSolverCoord);
+      Solver::updateSolvers<typename SolverCoordinator::RealSolver_iterator>(this->mSolverCoord);
       DebuggerMacro_stop("Real operator solver update t = ", 0);
    }
    else
@@ -278,15 +274,11 @@ void Interface<TScheme>::stepForward(const ScalarEquation_range& scalEq,
 template <typename TScheme> void Interface<TScheme>::updateMatrices()
 {
    // Loop over all complex operator, complex field timesteppers
-   Solver::updateTimeMatrixSolvers<SolverImplementationType,
-      typename Solver::SparseCoordinatorBase<
-         SolverImplementationType>::ComplexSolver_iterator>(this->mSolverCoord,
+   Solver::updateTimeMatrixSolvers<typename SolverCoordinator::ComplexSolver_iterator>(this->mSolverCoord,
       this->timestep());
 
    // Loop over all real operator, complex field timesteppers
-   Solver::updateTimeMatrixSolvers<SolverImplementationType,
-      typename Solver::SparseCoordinatorBase<
-         SolverImplementationType>::RealSolver_iterator>(this->mSolverCoord,
+   Solver::updateTimeMatrixSolvers<typename SolverCoordinator::RealSolver_iterator>(this->mSolverCoord,
       this->timestep());
 }
 

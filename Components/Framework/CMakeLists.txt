@@ -43,6 +43,8 @@ target_link_libraries(${QUICC_CURRENT_COMPONENT_LIB}
     QuICC::Profiling
     QuICC::Environment
     QuICC::Utils
+    QuICC::DiagnosticSparseLinear
+    QuICC::DiagnosticInviscidCoriolis
     QuICC::TimestepPc
     QuICC::TimestepPcViews
     QuICC::TimestepRkcb

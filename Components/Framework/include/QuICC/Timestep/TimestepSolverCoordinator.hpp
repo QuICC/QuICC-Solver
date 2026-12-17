@@ -23,6 +23,7 @@
 #include "QuICC/ModelOperator/Time.hpp"
 #include "QuICC/ModelOperatorBoundary/SolverHasBc.hpp"
 #include "QuICC/ModelOperatorBoundary/SolverNoTau.hpp"
+#include "QuICC/SparseSolvers/Interface.hpp"
 #include "QuICC/SparseSolvers/SparseLinearCoordinatorBase.hpp"
 #include "Types/Math.hpp"
 
@@ -35,7 +36,7 @@ namespace Timestep {
  */
 template <template <class, class, template <class> class> class TSolver>
 class TimestepSolverCoordinator
-    : public Solver::SparseLinearCoordinatorBase<TSolver>
+    : public Solver::SparseLinearCoordinatorBase<TSolver,::QuICC::Solver::Interface>
 {
 public:
    /**
@@ -97,7 +98,7 @@ protected:
       const int idx);
 
 private:
-   using Solver::SparseLinearCoordinatorBase<TSolver>::init;
+   using Solver::SparseLinearCoordinatorBase<TSolver,::QuICC::Solver::Interface>::init;
 
    /**
     * @brief Current timestep

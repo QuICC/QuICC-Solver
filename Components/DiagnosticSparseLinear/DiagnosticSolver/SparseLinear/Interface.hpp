@@ -1,17 +1,14 @@
 /**
- * @file SparseLinearCoordinator.hpp
+ * @file Interface.hpp
  * @brief Implementation of a general sparse linear solver coordinator
  */
 
-#ifndef QUICC_SOLVER_SPARSELINEARCOORDINATOR_HPP
-#define QUICC_SOLVER_SPARSELINEARCOORDINATOR_HPP
+#ifndef QUICC_DIAGNOSTICSOLVER_SPARSELINEAR_INTERFACE_HPP
+#define QUICC_DIAGNOSTICSOLVER_SPARSELINEAR_INTERFACE_HPP
 
 // System includes
 //
 #include <memory>
-
-// External includes
-//
 
 // Project includes
 //
@@ -22,46 +19,53 @@
 #include "QuICC/ModelOperatorBoundary/SolverNoTau.hpp"
 #include "QuICC/SparseSolvers/SparseLinearCoordinatorBase.hpp"
 #include "QuICC/SparseSolvers/SparseLinearSolver.hpp"
-#include "QuICC/Equations/IScalarEquation.hpp"
-#include "QuICC/Equations/IVectorEquation.hpp"
+#include "QuICC/DiagnosticSolver/Interface.hpp"
 
 namespace QuICC {
 
-namespace Solver {
+namespace DiagnosticSolver {
+
+namespace SparseLinear {
 
    /**
     * @brief Implementation of general sparse linear solver coordinator
     */
-   class SparseLinearCoordinator: public SparseLinearCoordinatorBase<SparseLinearSolver>
+   class Interface: public ::QuICC::Solver::SparseLinearCoordinatorBase<::QuICC::Solver::SparseLinearSolver,::QuICC::DiagnosticSolver::Interface>
    {
       public:
          /// Typedef for a shared scalar equation range
-         typedef typename SparseLinearCoordinatorBase<SparseLinearSolver>::ScalarEquation_range  ScalarEquation_range;
+         typedef typename ::QuICC::DiagnosticSolver::Interface::ScalarEquation_range  ScalarEquation_range;
 
          /// Typedef for a shared vector equation range
-         typedef typename SparseLinearCoordinatorBase<SparseLinearSolver>::VectorEquation_range  VectorEquation_range;
+         typedef typename ::QuICC::DiagnosticSolver::Interface::VectorEquation_range  VectorEquation_range;
 
          /// Typedef for a shared scalar variable map
-         typedef typename SparseLinearCoordinatorBase<SparseLinearSolver>::ScalarVariable_map  ScalarVariable_map;
+         typedef typename ::QuICC::DiagnosticSolver::Interface::ScalarVariable_map  ScalarVariable_map;
 
          /// Typedef for a shared vector variable map
-         typedef typename SparseLinearCoordinatorBase<SparseLinearSolver>::VectorVariable_map  VectorVariable_map;
+         typedef typename ::QuICC::DiagnosticSolver::Interface::VectorVariable_map  VectorVariable_map;
 
          /// Typedef for a shared real operator solver
-         typedef typename SparseLinearCoordinatorBase<SparseLinearSolver>::SharedRealSolverType  SharedRealSolverType;
+         typedef typename ::QuICC::Solver::SparseLinearCoordinatorBase<::QuICC::Solver::SparseLinearSolver,::QuICC::DiagnosticSolver::Interface>::SharedRealSolverType  SharedRealSolverType;
 
          /// Typedef for a shared complex operator solver
-         typedef typename SparseLinearCoordinatorBase<SparseLinearSolver>::SharedComplexSolverType  SharedComplexSolverType;
+         typedef typename ::QuICC::Solver::SparseLinearCoordinatorBase<::QuICC::Solver::SparseLinearSolver,::QuICC::DiagnosticSolver::Interface>::SharedComplexSolverType  SharedComplexSolverType;
 
          /**
           * @brief Constructor
+          * @param time    Initial time value
+          * @param cfl     Initial CFL timestep
+          * @param error   Max error allowed during timestep
+          * @param scalEq  Shared scalar equations
+          * @param vectEq  Shared vector equations
           */
-         SparseLinearCoordinator() = default;
+         Interface(const ScalarEquation_range& scalEq, const VectorEquation_range& vectEq,
+            Pseudospectral::Coordinator& pseudo);
 
          /**
           * @brief Destructor
           */
-         virtual ~SparseLinearCoordinator() = default;
+         virtual ~Interface() = default;
 
          /**
           * @brief Solve the equations
@@ -73,7 +77,16 @@ namespace Solver {
           */
          void solve(const ScalarEquation_range& scalEq, const VectorEquation_range& vectEq, const ScalarVariable_map& scalVar, const VectorVariable_map& vectVar);
 
+         /**
+          * @brief Print diagnostic solver information to stream
+          *
+          * @param stream  Output stream
+          */
+         virtual void printInfo(std::ostream& stream);
+
       protected:
+         using ::QuICC::DiagnosticSolver::Interface::printInfo;
+
          /**
           * @brief Build the real operator, complex field solver matrix
           *
@@ -128,7 +141,8 @@ namespace Solver {
       // Solver is initialized
       spSolver->setInitialized();
    }
-} // Solver
-} // QuICC
+} // namespace SparseLinear
+} // namespace DiagnoaticSolver
+} // namespace QuICC
 
-#endif // QUICC_SOLVER_SPARSELINEARCOORDINATOR_HPP
+#endif // QUICC_DIAGNOSTICSOLVER_SPARSELINEAR_INTERFACE_HPP

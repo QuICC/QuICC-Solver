@@ -20,7 +20,7 @@
 #include "QuICC/Io/Config/ConfigurationReader.hpp"
 #include "QuICC/LoadSplitter/Algorithms/SplittingDescription.hpp"
 #include "QuICC/ScalarFields/ScalarField.hpp"
-#include "QuICC/SparseSolvers/SparseLinearCoordinator.hpp"
+#include "QuICC/DiagnosticSolver/Coordinator.hpp"
 #include "QuICC/SparseSolvers/SparseTrivialCoordinator.hpp"
 #include "QuICC/SpatialScheme/IBuilder.hpp"
 #include "QuICC/Timers/StageTimer.hpp"
@@ -121,9 +121,6 @@ public:
 
    /// Typedef for trivial solver coordinator
    typedef Solver::SparseTrivialCoordinator SparseTrivialCoordinator;
-
-   /// Typedef for linear solver coordinator
-   typedef Solver::SparseLinearCoordinator SparseLinearCoordinator;
 
    /**
     * @brief Constructor
@@ -350,7 +347,7 @@ public:
    /**
     * @brief Explicit linear the trivial equations
     */
-   void explicitTrivialEquations(const std::size_t opId,
+   void explicitTrivialEquations(const std::size_t timeId, const std::size_t opId,
       ScalarEquation_range scalarEq_range, VectorEquation_range vectorEq_range);
 
    /**
@@ -359,12 +356,12 @@ public:
     * @param opId Operator ID
     * @param it   Iteration index
     */
-   void explicitTrivialEquations(const std::size_t opId, const int it);
+   void explicitTrivialEquations(const std::size_t timeId, const std::size_t opId, const int it);
 
    /**
     * @brief Explicit linear for the diagnostic equations
     */
-   void explicitDiagnosticEquations(const std::size_t opId,
+   void explicitDiagnosticEquations(const std::size_t timeId, const std::size_t opId,
       ScalarEquation_range scalarEq_range, VectorEquation_range vectorEq_range);
 
    /**
@@ -373,7 +370,7 @@ public:
     * @param opId Operator ID
     * @param it   Iteration index
     */
-   void explicitDiagnosticEquations(const std::size_t opId, const int it);
+   void explicitDiagnosticEquations(const std::size_t timeId, const std::size_t opId, const int it);
 
    /**
     * @brief Solve the trivial equations
@@ -408,14 +405,14 @@ public:
     *
     * @param it   Iteration index
     */
-   void explicitEquations(const int it);
+   void explicitEquationsBefore(const int it);
 
    /**
     * @brief Explicit linear term for all equations
     *
     * @param it   Iteration index
     */
-   void explicitEquations(const int it, std::shared_ptr<ExplicitPrognosticFunctor> exFunc);
+   void explicitEquationsBefore(const int it, std::shared_ptr<ExplicitPrognosticFunctor> exFunc);
 
    /**
     * @brief Prepare time evolution
@@ -619,9 +616,9 @@ protected:
    SparseTrivialCoordinator mTrivialCoordinator;
 
    /**
-    * @brief Linear solver coordinator
+    * @brief Diagnostic solver coordinator
     */
-   SparseLinearCoordinator mLinearCoordinator;
+   DiagnosticSolver::Coordinator mDiagnosticSolverCoordinator;
 
    /**
     * @brief Timestep coordinator

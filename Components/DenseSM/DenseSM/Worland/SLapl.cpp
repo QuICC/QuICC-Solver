@@ -12,6 +12,7 @@
 //
 #include "Types/Internal/Math.hpp"
 #include "DenseSM/Worland/SLapl.hpp"
+#include "DenseSM/Worland/Basis/OrthogonalNoBc.hpp"
 #include "DenseSM/Worland/Basis/OrthogonalValue.hpp"
 #include "DenseSM/Worland/Basis/OrthogonalValueD1.hpp"
 #include "DenseSM/Worland/Basis/OrthogonalValueD2.hpp"
@@ -19,6 +20,7 @@
 #include "DenseSM/Worland/Basis/OrthogonalR1D1DivR1.hpp"
 #include "QuICC/Bc/Name/FixedTemperature.hpp"
 #include "QuICC/Bc/Name/FixedFlux.hpp"
+#include "QuICC/Bc/Name/NoPenetration.hpp"
 #include "QuICC/Bc/Name/NoSlip.hpp"
 #include "QuICC/Bc/Name/StressFree.hpp"
 #include "QuICC/Bc/Name/Insulating.hpp"
@@ -105,6 +107,28 @@ void SLapl::buildOpImpl(Internal::Matrix& mat, const int rows,
    {
       throw std::logic_error("Galerkin basis for flux condition is not yet implemented");
    }
+   else if(mId == ModeId::GalerkinWorland && (bcId == Bc::Name::NoPenetration::id()) && comp == FieldComponents::Spectral::TOR)
+   {
+      namespace ev = Polynomial::Worland::Evaluator;
+      const int nR = (2 * (this->rows()+3) + this->mL);
+
+      Internal::Array igrid, iweights;
+      Polynomial::Worland::worland_sphenergy_t::Rule quad;
+      quad.computeQuadrature(igrid, iweights, nR);
+
+      Polynomial::Worland::slaplWnl bW;
+      Internal::Matrix opBwd(igrid.size(), this->rows());
+      bW.compute<Internal::MHDFloat>(opBwd, opBwd.cols(), this->mL, igrid,
+            Internal::Array(), ev::Set());
+
+      Internal::Matrix opFwd(igrid.size(), this->rows());
+
+      Basis::OrthogonalNoBc G(this->mL, Basis::OrthoId::TorSphEnergy, 1.0);
+      G.basis(opFwd, igrid, iweights);
+
+      Scalar_t laplh = Scalar_t(this->mL*(this->mL+1));
+      mat = laplh*(opFwd.transpose() * opBwd);
+   }
    else if(mId == ModeId::GalerkinWorland && (bcId == Bc::Name::NoSlip::id() || bcId == Bc::Name::Insulating::id()) && comp == FieldComponents::Spectral::TOR)
    {
       namespace ev = Polynomial::Worland::Evaluator;
@@ -147,6 +171,32 @@ void SLapl::buildOpImpl(Internal::Matrix& mat, const int rows,
       G.basis(opFwd, igrid, iweights);
 
       Scalar_t laplh = Scalar_t(this->mL*(this->mL+1));
+      mat = laplh*(opFwd.transpose() * opBwd);
+   }
+   else if(mId == ModeId::GalerkinWorland && bcId == Bc::Name::NoPenetration::id() && comp == FieldComponents::Spectral::POL)
+   {
+      namespace ev = Polynomial::Worland::Evaluator;
+      const int nR = (2 * (this->rows()+3) + this->mL);
+
+      Internal::Matrix tauOp;
+      this->buildTauOp(tauOp, rows, cols);
+
+      Internal::Array igrid, iweights;
+      Polynomial::Worland::worland_sphenergy_t::Rule quad;
+      quad.computeQuadrature(igrid, iweights, nR);
+
+      Polynomial::Worland::slaplWnl bW;
+      Internal::Matrix opBwd(igrid.size(), this->rows());
+      bW.compute<Internal::MHDFloat>(opBwd, opBwd.cols(), this->mL, igrid,
+            Internal::Array(), ev::Set());
+      opBwd = opBwd * tauOp;
+
+      Internal::Matrix opFwd(igrid.size(), this->rows());
+
+      Basis::OrthogonalValue G(this->mL, Basis::OrthoId::PolSphEnergy, 1.0);
+      G.basis(opFwd, igrid, iweights);
+
+      Scalar_t laplh = -Scalar_t(this->mL*(this->mL+1));
       mat = laplh*(opFwd.transpose() * opBwd);
    }
    else if(mId == ModeId::GalerkinWorland && bcId == Bc::Name::NoSlip::id() && comp == FieldComponents::Spectral::POL)

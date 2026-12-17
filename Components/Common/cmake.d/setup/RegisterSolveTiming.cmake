@@ -2,6 +2,7 @@ set(tags
   After
   Before
   Prognostic
+  Never
   )
 
 include(RegisterTags)

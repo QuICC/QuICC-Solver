@@ -9,7 +9,6 @@
 // System includes
 //
 #include <Eigen/Sparse>
-#include <Eigen/IterativeLinearSolvers>
 
 // Project includes
 //
@@ -26,20 +25,38 @@ namespace Solver {
    /**
     * @brief Implementation of the base for a general sparse linear solver coordinator
     */
-   template <template <class,class,template <class> class> class TSolver> class SparseLinearCoordinatorBase: public SparseCoordinatorBase<TSolver>
+   template <template <class,class,template <class> class> class TSolver,typename TInterface> class SparseLinearCoordinatorBase: public SparseCoordinatorBase<TSolver,TInterface>
    {
       public:
+         /// Typedef for a shared scalar equation iterator
+         typedef typename TInterface::ScalarEquation_iterator   ScalarEquation_iterator;
+
+         /// Typedef for a shared vector equation iterator
+         typedef typename TInterface::VectorEquation_iterator   VectorEquation_iterator;
+
          /// Typedef for a shared scalar equation range
-         typedef typename SparseCoordinatorBase<TSolver>::ScalarEquation_range  ScalarEquation_range;
+         typedef typename TInterface::ScalarEquation_range  ScalarEquation_range;
 
          /// Typedef for a shared vector equation range
-         typedef typename SparseCoordinatorBase<TSolver>::VectorEquation_range  VectorEquation_range;
+         typedef typename TInterface::VectorEquation_range  VectorEquation_range;
+
+         /// Typedef for a shared scalar variable map
+         typedef typename TInterface::ScalarVariable_map  ScalarVariable_map;
+
+         /// Typedef for a shared vector variable map
+         typedef typename TInterface::VectorVariable_map  VectorVariable_map;
+
+         /// Typedef for a real operator solver iterator
+         typedef typename SparseCoordinatorBase<TSolver,TInterface>::RealSolver_iterator  RealSolver_iterator;
+
+         /// Typedef for a complex operator solver iterator
+         typedef typename SparseCoordinatorBase<TSolver,TInterface>::ComplexSolver_iterator  ComplexSolver_iterator;
 
          /// Typedef for a shared real operator solver
-         typedef typename SparseCoordinatorBase<TSolver>::SharedRealSolverType  SharedRealSolverType;
+         typedef typename SparseCoordinatorBase<TSolver,TInterface>::SharedRealSolverType  SharedRealSolverType;
 
          /// Typedef for a shared complex operator solver
-         typedef typename SparseCoordinatorBase<TSolver>::SharedComplexSolverType  SharedComplexSolverType;
+         typedef typename SparseCoordinatorBase<TSolver,TInterface>::SharedComplexSolverType  SharedComplexSolverType;
 
          /**
           * @brief Constructor
@@ -121,13 +138,13 @@ namespace Solver {
       private:
    };
 
-   template <template <class,class,template <class> class> class TSolver, typename TSolverIt> void buildSolverMatricesSolver(SparseLinearCoordinatorBase<TSolver>& coord, Equations::SharedIEquation spEq, const int idx, SpectralFieldId id);
+   template <typename TSolverIt, typename TCoord> void buildSolverMatricesSolver(TCoord& coord, Equations::SharedIEquation spEq, const int idx, SpectralFieldId id);
 
    //
    //
    //
 
-   template <template <class,class,template <class> class> class TSolver> template <typename TSolverIt> void SparseLinearCoordinatorBase<TSolver>::buildSolverMatrices(Equations::SharedIEquation spEq, const SpectralFieldId id, const TSolverIt solveIt)
+   template <template <class,class,template <class> class> class TSolver,typename TInterface> template <typename TSolverIt> void SparseLinearCoordinatorBase<TSolver,TInterface>::buildSolverMatrices(Equations::SharedIEquation spEq, const SpectralFieldId id, const TSolverIt solveIt)
    {
       // Number of linear systems
       int nSystems = spEq->couplingInfo(id.second).nSystems();
@@ -143,12 +160,12 @@ namespace Solver {
       }
    }
 
-   template <template <class,class,template <class> class> class TSolver> SparseLinearCoordinatorBase<TSolver>::SparseLinearCoordinatorBase()
-      : SparseCoordinatorBase<TSolver>(), mFactorTime(-1.0)
+   template <template <class,class,template <class> class> class TSolver,typename TInterface> SparseLinearCoordinatorBase<TSolver,TInterface>::SparseLinearCoordinatorBase()
+      : SparseCoordinatorBase<TSolver,TInterface>(), mFactorTime(-1.0)
    {
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseLinearCoordinatorBase<TSolver>::createCoordSolvers(const ScalarEquation_range& scalEq, const VectorEquation_range& vectEq)
+   template <template <class,class,template <class> class> class TSolver,typename TInterface> void SparseLinearCoordinatorBase<TSolver,TInterface>::createCoordSolvers(const ScalarEquation_range& scalEq, const VectorEquation_range& vectEq)
    {
       StageTimer  stage;
       //
@@ -177,7 +194,7 @@ namespace Solver {
       stage.done();
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseLinearCoordinatorBase<TSolver>::initCoordSolvers(const ScalarEquation_range& scalEq, const VectorEquation_range& vectEq)
+   template <template <class,class,template <class> class> class TSolver,typename TInterface> void SparseLinearCoordinatorBase<TSolver,TInterface>::initCoordSolvers(const ScalarEquation_range& scalEq, const VectorEquation_range& vectEq)
    {
       StageTimer  stage;
 
@@ -241,10 +258,10 @@ namespace Solver {
       TimerMacro timer(true);
 
       // Initialise solvers from complex equation steppers
-      initSolvers<TSolver,typename SparseCoordinatorBase<TSolver>::ComplexSolver_iterator>(*this);
+      initSolvers<ComplexSolver_iterator>(*this);
 
       // Initialise solvers from real equation steppers
-      initSolvers<TSolver,typename SparseCoordinatorBase<TSolver>::RealSolver_iterator>(*this);
+      initSolvers<RealSolver_iterator>(*this);
 
       timer.stop();
       this->mFactorTime = timer.time();
@@ -258,7 +275,7 @@ namespace Solver {
       stage.done();
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseLinearCoordinatorBase<TSolver>::init(const ScalarEquation_range& scalEq, const VectorEquation_range& vectEq)
+   template <template <class,class,template <class> class> class TSolver,typename TInterface> void SparseLinearCoordinatorBase<TSolver,TInterface>::init(const ScalarEquation_range& scalEq, const VectorEquation_range& vectEq)
    {
       // Create the solvers
       this->createCoordSolvers(scalEq, vectEq);
@@ -267,7 +284,7 @@ namespace Solver {
       this->initCoordSolvers(scalEq, vectEq);
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseLinearCoordinatorBase<TSolver>::createMatrices(Equations::SharedIEquation spEq, FieldComponents::Spectral::Id comp)
+   template <template <class,class,template <class> class> class TSolver,typename TInterface> void SparseLinearCoordinatorBase<TSolver,TInterface>::createMatrices(Equations::SharedIEquation spEq, FieldComponents::Spectral::Id comp)
    {
       DebuggerMacro_msg("creating operators for " + PhysicalNames::Coordinator::tag(spEq->name()) + "(" + std::to_string(comp) + ")", 2);
 
@@ -280,24 +297,24 @@ namespace Solver {
       // System operator is complex
       if(spEq->couplingInfo(myId.second).isComplex())
       {
-         buildSolverMatricesSolver<TSolver,typename SparseCoordinatorBase<TSolver>::ComplexSolver_iterator>(*this, spEq, myIdx, myId);
+         buildSolverMatricesSolver<ComplexSolver_iterator>(*this, spEq, myIdx, myId);
 
       // System operator is real
       } else
       {
-         buildSolverMatricesSolver<TSolver,typename SparseCoordinatorBase<TSolver>::RealSolver_iterator>(*this, spEq, myIdx, myId);
+         buildSolverMatricesSolver<RealSolver_iterator>(*this, spEq, myIdx, myId);
       }
 
       DebuggerMacro_msg("... done", 2);
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseLinearCoordinatorBase<TSolver>::solveSystems()
+   template <template <class,class,template <class> class> class TSolver,typename TInterface> void SparseLinearCoordinatorBase<TSolver,TInterface>::solveSystems()
    {
       // Solve complex operator, complex field linear systems
-      std::pair<bool,MHDFloat> zStatus = solveSolvers<TSolver,typename SparseCoordinatorBase<TSolver>::ComplexSolver_iterator>(*this);
+      std::pair<bool,MHDFloat> zStatus = solveSolvers<ComplexSolver_iterator>(*this);
 
       // Solve real operator, complex field linear systems
-      std::pair<bool,MHDFloat> dStatus = solveSolvers<TSolver,typename SparseCoordinatorBase<TSolver>::RealSolver_iterator>(*this);
+      std::pair<bool,MHDFloat> dStatus = solveSolvers<RealSolver_iterator>(*this);
 
       this->mFinished = zStatus.first || dStatus.first;
 
@@ -311,7 +328,7 @@ namespace Solver {
    //
    //
 
-   template <template <class,class,template <class> class> class TSolver, typename TSolverIt> void buildSolverMatricesSolver(SparseLinearCoordinatorBase<TSolver>& coord, Equations::SharedIEquation spEq, const int idx, SpectralFieldId id)
+   template <typename TSolverIt,typename TCoord> void buildSolverMatricesSolver(TCoord& coord, Equations::SharedIEquation spEq, const int idx, SpectralFieldId id)
    {
       // Create iterator to current solver
       TSolverIt solIt;

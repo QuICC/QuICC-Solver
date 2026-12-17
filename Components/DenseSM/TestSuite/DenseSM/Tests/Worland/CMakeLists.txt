@@ -508,6 +508,32 @@ foreach(_t ${_tests})
 endforeach()
 
 set(_tests
+  Id:dense
+  SLapl:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 70 71 72 73 74 75
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
+set(_tests
+  Id:dense
+  SLapl:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 80 81 82 83 84 85
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
+set(_tests
   IdPolNsNl:dense
   )
 foreach(_t ${_tests})
@@ -527,6 +553,18 @@ foreach(_t ${_tests})
     COMMAND ${TestExe}
     KEYWORD Operator:type
     IDS 60 61 62 63 64 65
+    ULPS 300 300 300 300 300 300
+  )
+endforeach()
+
+set(_tests
+  IdPolNsNl:dense
+  )
+foreach(_t ${_tests})
+  quicc_add_test(${_t}
+    COMMAND ${TestExe}
+    KEYWORD Operator:type
+    IDS 80 81 82 83 84 85
     ULPS 300 300 300 300 300 300
   )
 endforeach()

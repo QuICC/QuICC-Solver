@@ -14,6 +14,7 @@
 
 // Project includes
 //
+#include "QuICC/Bc/Name/NoPenetration.hpp"
 #include "TestSuite/DenseSM/Worland/DipolarS1.hpp"
 #include "TestSuite/DenseSM/Worland/QuadrupolarS2.hpp"
 #include "DenseSM/Worland/IWorlandOperator.hpp"
@@ -287,6 +288,16 @@ namespace Worland {
                break;
             case 6:
                bcId = Bc::Name::StressFree::id();
+               compId = FieldComponents::Spectral::POL;
+               modeId = ::QuICC::DenseSM::Worland::ModeId::GalerkinWorland;
+               break;
+            case 7:
+               bcId = Bc::Name::NoPenetration::id();
+               compId = FieldComponents::Spectral::TOR;
+               modeId = ::QuICC::DenseSM::Worland::ModeId::GalerkinWorland;
+               break;
+            case 8:
+               bcId = Bc::Name::NoPenetration::id();
                compId = FieldComponents::Spectral::POL;
                modeId = ::QuICC::DenseSM::Worland::ModeId::GalerkinWorland;
                break;

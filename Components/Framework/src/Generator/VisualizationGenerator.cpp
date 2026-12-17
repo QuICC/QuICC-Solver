@@ -31,7 +31,7 @@ namespace QuICC {
       for(auto j: this->mPseudospectral.it())
       {
          // Solve the trivial equations
-         this->mPseudospectral.explicitTrivialEquations(ModelOperator::ExplicitLinear::id(), j);
+         this->mPseudospectral.explicitTrivialEquations(SolveTiming::After::id(), ModelOperator::ExplicitLinear::id(), j);
          this->mPseudospectral.solveTrivialEquations(SolveTiming::After::id(), j);
 
          // Compute nonlinear terms

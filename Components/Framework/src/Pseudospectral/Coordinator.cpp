@@ -14,6 +14,7 @@
 #include "Profiler/Interface.hpp"
 #include "QuICC/Debug/DebuggerMacro.h"
 #include "QuICC/Debug/StorageProfiler/StorageProfilerMacro.h"
+#include "QuICC/DiagnosticSolver/Id/InviscidCoriolis.hpp"
 #include "QuICC/Diagnostics/ICflWrapper.hpp"
 #include "QuICC/Enums/Dimensions.hpp"
 #include "QuICC/Equations/Tools/EquationTools.hpp"
@@ -34,6 +35,7 @@
 #include "QuICC/SolveTiming/Prognostic.hpp"
 #include "QuICC/TransformCoordinators/TransformCoordinatorTools.hpp"
 #include "QuICC/Variables/RequirementTools.hpp"
+#include "QuICC/DiagnosticSolver/Id/Sparse.hpp"
 
 
 namespace QuICC {
@@ -216,7 +218,7 @@ void Coordinator::evolveBefore(const int curJ)
 {
    // Compute explicit linear terms
    DebuggerMacro_msg("Explicit equations", 4);
-   this->explicitEquations(curJ);
+   this->explicitEquationsBefore(curJ);
 
    QuICCTimer().stop();
    QuICCTimer().update(ExecutionTimer::RUN);
@@ -239,7 +241,7 @@ void Coordinator::evolveBefore(const int curJ, std::shared_ptr<ExplicitPrognosti
 {
    // Compute explicit linear terms
    DebuggerMacro_msg("Explicit equations", 4);
-   this->explicitEquations(curJ, exFunc);
+   this->explicitEquationsBefore(curJ, exFunc);
 
    QuICCTimer().stop();
    QuICCTimer().update(ExecutionTimer::RUN);
@@ -742,7 +744,9 @@ void Coordinator::initSolvers()
    }
    auto sD = std::make_pair(sEqs.begin(), sEqs.end());
    auto vD = std::make_pair(vEqs.begin(), vEqs.end());
-   this->mLinearCoordinator.init(sD, vD);
+   //auto diagId = DiagnosticSolver::Id::Sparse::id();
+   auto diagId = DiagnosticSolver::Id::InviscidCoriolis::id();
+   this->mDiagnosticSolverCoordinator.init(diagId, sD, vD, *this);
    stage.done();
 }
 
@@ -825,7 +829,7 @@ void Coordinator::writeDiagnostics(const bool isAsciiTime,
    }
 }
 
-void Coordinator::explicitTrivialEquations(const std::size_t opId,
+void Coordinator::explicitTrivialEquations(const std::size_t timeId, const std::size_t opId,
    ScalarEquation_range scalarEq_range, VectorEquation_range vectorEq_range)
 {
    if (this->atLeastOne(scalarEq_range, vectorEq_range))
@@ -833,19 +837,20 @@ void Coordinator::explicitTrivialEquations(const std::size_t opId,
       DebuggerMacro_msg("Explicit term for trivial equations for operator " +
                            ModelOperator::Coordinator::tag(opId),
          5);
+      this->mTrivialCoordinator.setSolveTime(timeId);
       this->mTrivialCoordinator.getExplicitInput(opId, scalarEq_range,
          vectorEq_range, this->mScalarVariables, this->mVectorVariables);
    }
 }
 
-void Coordinator::explicitTrivialEquations(const std::size_t opId, const int it)
+void Coordinator::explicitTrivialEquations(const std::size_t timeId, const std::size_t opId, const int it)
 {
    auto sT = this->scalarRange(PseudospectralTag::Trivial::id(), it);
    auto vT = this->vectorRange(PseudospectralTag::Trivial::id(), it);
-   this->explicitTrivialEquations(opId, sT, vT);
+   this->explicitTrivialEquations(timeId, opId, sT, vT);
 }
 
-void Coordinator::explicitDiagnosticEquations(const std::size_t opId,
+void Coordinator::explicitDiagnosticEquations(const std::size_t timeId, const std::size_t opId,
    ScalarEquation_range scalarEq_range, VectorEquation_range vectorEq_range)
 {
    if (this->atLeastOne(scalarEq_range, vectorEq_range))
@@ -853,17 +858,18 @@ void Coordinator::explicitDiagnosticEquations(const std::size_t opId,
       DebuggerMacro_msg("Explicit term for diagnostic equations for operator " +
                            ModelOperator::Coordinator::tag(opId),
          5);
-      this->mLinearCoordinator.getExplicitInput(opId, scalarEq_range,
+      this->mDiagnosticSolverCoordinator.setSolveTime(timeId);
+      this->mDiagnosticSolverCoordinator.getExplicitInput(opId, scalarEq_range,
          vectorEq_range, this->mScalarVariables, this->mVectorVariables);
    }
 }
 
-void Coordinator::explicitDiagnosticEquations(const std::size_t opId,
+void Coordinator::explicitDiagnosticEquations(const std::size_t timeId, const std::size_t opId,
    const int it)
 {
    auto sD = this->scalarRange(PseudospectralTag::Diagnostic::id(), it);
    auto vD = this->vectorRange(PseudospectralTag::Diagnostic::id(), it);
-   this->explicitDiagnosticEquations(opId, sD, vD);
+   this->explicitDiagnosticEquations(timeId, opId, sD, vD);
 }
 
 void Coordinator::explicitPrognosticEquations(const std::size_t opId,
@@ -930,8 +936,8 @@ void Coordinator::solveDiagnosticEquations(const std::size_t timeId,
       DebuggerMacro_msg("Solve diagnostic equations at time " +
                            SolveTiming::Coordinator::tag(timeId),
          5);
-      this->mLinearCoordinator.setSolveTime(timeId);
-      this->mLinearCoordinator.solve(scalarEq_range, vectorEq_range,
+      this->mDiagnosticSolverCoordinator.setSolveTime(timeId);
+      this->mDiagnosticSolverCoordinator.solve(scalarEq_range, vectorEq_range,
          this->mScalarVariables, this->mVectorVariables);
    }
 }
@@ -972,7 +978,7 @@ void Coordinator::solvePrognosticEquations(const int it)
    this->solvePrognosticEquations(sP, vP);
 }
 
-void Coordinator::explicitEquations(const int it)
+void Coordinator::explicitEquationsBefore(const int it)
 {
    Profiler::RegionFixture<1> fix(
       "Pseudospectral::Coordinator::explicitEquations");
@@ -980,14 +986,14 @@ void Coordinator::explicitEquations(const int it)
    // Explicit trivial equations
    Profiler::RegionStart<2>(
       "Pseudospectral::Coordinator::explicitEquations-trivial");
-   this->explicitTrivialEquations(ModelOperator::ExplicitLinear::id(), it);
+   this->explicitTrivialEquations(SolveTiming::Before::id(), ModelOperator::ExplicitLinear::id(), it);
    Profiler::RegionStop<2>(
       "Pseudospectral::Coordinator::explicitEquations-trivial");
 
    // Explicit diagnostic equations
    Profiler::RegionStart<2>(
       "Pseudospectral::Coordinator::explicitEquations-diagnostic");
-   this->explicitDiagnosticEquations(ModelOperator::ExplicitLinear::id(), it);
+   this->explicitDiagnosticEquations(SolveTiming::Before::id(), ModelOperator::ExplicitLinear::id(), it);
    Profiler::RegionStop<2>(
       "Pseudospectral::Coordinator::explicitEquations-diagnostic");
 
@@ -999,7 +1005,7 @@ void Coordinator::explicitEquations(const int it)
       "Pseudospectral::Coordinator::explicitEquations-prognostic");
 }
 
-void Coordinator::explicitEquations(const int it, std::shared_ptr<ExplicitPrognosticFunctor> exFunc)
+void Coordinator::explicitEquationsBefore(const int it, std::shared_ptr<ExplicitPrognosticFunctor> exFunc)
 {
    Profiler::RegionFixture<1> fix(
       "Pseudospectral::Coordinator::explicitEquations");
@@ -1007,14 +1013,14 @@ void Coordinator::explicitEquations(const int it, std::shared_ptr<ExplicitProgno
    // Explicit trivial equations
    Profiler::RegionStart<2>(
       "Pseudospectral::Coordinator::explicitEquations-trivial");
-   this->explicitTrivialEquations(ModelOperator::ExplicitLinear::id(), it);
+   this->explicitTrivialEquations(SolveTiming::Before::id(), ModelOperator::ExplicitLinear::id(), it);
    Profiler::RegionStop<2>(
       "Pseudospectral::Coordinator::explicitEquations-trivial");
 
    // Explicit diagnostic equations
    Profiler::RegionStart<2>(
       "Pseudospectral::Coordinator::explicitEquations-diagnostic");
-   this->explicitDiagnosticEquations(ModelOperator::ExplicitLinear::id(), it);
+   this->explicitDiagnosticEquations(SolveTiming::Before::id(), ModelOperator::ExplicitLinear::id(), it);
    Profiler::RegionStop<2>(
       "Pseudospectral::Coordinator::explicitEquations-diagnostic");
 
@@ -1034,7 +1040,7 @@ void Coordinator::solveEquationsBefore(const int it)
    // Solve trivial equations
    Profiler::RegionStart<2>(
       "Pseudospectral::Coordinator::solveEquations-trivialBefore");
-   this->explicitTrivialEquations(ModelOperator::ExplicitNonlinear::id(), it);
+   this->explicitTrivialEquations(SolveTiming::Before::id(), ModelOperator::ExplicitNonlinear::id(), it);
    this->solveTrivialEquations(SolveTiming::Before::id(), it);
    Profiler::RegionStop<2>(
       "Pseudospectral::Coordinator::solveEquations-trivialBefore");
@@ -1042,7 +1048,7 @@ void Coordinator::solveEquationsBefore(const int it)
    // Solve diagnostic equations
    Profiler::RegionStart<2>(
       "Pseudospectral::Coordinator::solveEquations-diagnosticBefore");
-   this->explicitDiagnosticEquations(ModelOperator::ExplicitNonlinear::id(),
+   this->explicitDiagnosticEquations(SolveTiming::Before::id(), ModelOperator::ExplicitNonlinear::id(),
       it);
    this->solveDiagnosticEquations(SolveTiming::Before::id(), it);
    Profiler::RegionStop<2>(
@@ -1057,7 +1063,7 @@ void Coordinator::solveEquationsAfter(const int it)
    // Solve diagnostic equations
    Profiler::RegionStart<2>(
       "Pseudospectral::Coordinator::solveEquations-diagnosticAfter");
-   this->explicitDiagnosticEquations(ModelOperator::ExplicitNextstep::id(), it);
+   this->explicitDiagnosticEquations(SolveTiming::After::id(), ModelOperator::ExplicitNextstep::id(), it);
    this->solveDiagnosticEquations(SolveTiming::After::id(), it);
    Profiler::RegionStop<2>(
       "Pseudospectral::Coordinator::solveEquations-diagnosticAfter");
@@ -1065,7 +1071,7 @@ void Coordinator::solveEquationsAfter(const int it)
    // Solve trivial equations
    Profiler::RegionStart<2>(
       "Pseudospectral::Coordinator::solveEquations-trivialAfter");
-   this->explicitTrivialEquations(ModelOperator::ExplicitNextstep::id(), it);
+   this->explicitTrivialEquations(SolveTiming::After::id(), ModelOperator::ExplicitNextstep::id(), it);
    this->solveTrivialEquations(SolveTiming::After::id(), it);
    Profiler::RegionStop<2>(
       "Pseudospectral::Coordinator::solveEquations-trivialAfter");

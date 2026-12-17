@@ -11,6 +11,7 @@
 
 // Project includes
 //
+#include "QuICC/SparseSolvers/Interface.hpp"
 #include "QuICC/SparseSolvers/SparseCoordinatorBase.hpp"
 #include "QuICC/SparseSolvers/SparseTrivialSolver.hpp"
 #include "QuICC/Equations/IScalarEquation.hpp"
@@ -23,20 +24,20 @@ namespace Solver {
    /**
     * @brief Implementation of the base for a general sparse trivial solver coordinator
     */
-   class SparseTrivialCoordinator: public SparseCoordinatorBase<SparseTrivialSolver>
+   class SparseTrivialCoordinator: public SparseCoordinatorBase<SparseTrivialSolver,Interface>
    {
       public:
          /// Typedef for a shared scalar equation range
-         typedef typename SparseCoordinatorBase<SparseTrivialSolver>::ScalarEquation_range  ScalarEquation_range;
+         typedef typename Interface::ScalarEquation_range  ScalarEquation_range;
 
          /// Typedef for a shared vector equation range
-         typedef typename SparseCoordinatorBase<SparseTrivialSolver>::VectorEquation_range  VectorEquation_range;
+         typedef typename Interface::VectorEquation_range  VectorEquation_range;
 
          /// Typedef for a shared scalar variable map
-         typedef typename SparseCoordinatorBase<SparseTrivialSolver>::ScalarVariable_map  ScalarVariable_map;
+         typedef typename Interface::ScalarVariable_map  ScalarVariable_map;
 
          /// Typedef for a shared vector variable map
-         typedef typename SparseCoordinatorBase<SparseTrivialSolver>::VectorVariable_map  VectorVariable_map;
+         typedef typename Interface::VectorVariable_map  VectorVariable_map;
 
          /**
           * @brief Constructor

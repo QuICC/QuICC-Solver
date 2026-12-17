@@ -43,7 +43,7 @@ namespace Solver {
    /**
     * @brief Implementation of the base for a general sparse solver coordinator
     */
-   template <template <class,class,template <typename> class> class TSolver> class SparseCoordinatorData
+   template <template <class,class,template <typename> class> class TSolver, typename TInterface> class SparseCoordinatorData: public TInterface
    {
       public:
          /// Typedef for a real operator solver
@@ -174,47 +174,47 @@ namespace Solver {
    /**
     * @brief Generic implementation to setup the solver storage
     */
-   template <template <class,class,template <class> class> class TSol,typename TSolverIt> void setupSolverStorage(SparseCoordinatorData<TSol>& coord, Equations::SharedIEquation spEq, const int idx, SpectralFieldId);
+   template <typename TSolverIt,typename TCoord> void setupSolverStorage(TCoord& coord, Equations::SharedIEquation spEq, const int idx, SpectralFieldId);
 
    /**
     * @brief Generic implementation to store the solver solution
     */
-   template <template <class,class,template <class> class> class TSol,typename TSolverIt, typename TEq> void storeSolverSolution(SparseCoordinatorData<TSol>& coord, TEq spEq, const int idx, SpectralFieldId);
+   template <typename TSolverIt,typename TCoord,typename TEq> void storeSolverSolution(TCoord& coord, TEq spEq, const int idx, SpectralFieldId);
 
    /**
     * @brief Generic implementation to initialise the solvers
     */
-   template <template <class,class,template <class> class> class TSol,typename TSolverIt> void initSolvers(SparseCoordinatorData<TSol>& coord);
+   template <typename TSolverIt,typename TCoord> void initSolvers(TCoord& coord);
 
    /**
     * @brief Generic implementation to update the solvers
     */
-   template <template <class,class,template <class> class> class TSol,typename TSolverIt> void updateSolvers(SparseCoordinatorData<TSol>& coord);
+   template <typename TSolverIt,typename TCoord> void updateSolvers(TCoord& coord);
 
    /**
     * @brief Generic implementation to solver solvers
     */
-   template <template <class,class,template <class> class> class TSol,typename TSolverIt> std::pair<bool,MHDFloat> solveSolvers(SparseCoordinatorData<TSol>& coord);
+   template <typename TSolverIt,typename TCoord> std::pair<bool,MHDFloat> solveSolvers(TCoord& coord);
 
    /**
     * @brief Generic implementation to update the time matrix solvers
     */
-   template <template <class,class,template <class> class> class TSol,typename TSolverIt> void updateTimeMatrixSolvers(SparseCoordinatorData<TSol>& coord, const MHDFloat dt);
+   template <typename TSolverIt,typename TCoord> void updateTimeMatrixSolvers(TCoord& coord, const MHDFloat dt);
 
    /**
     * @brief Generic implementation to initialise the solver solution
     */
-   template <template <class,class,template <class> class> class TSol,typename TSolverIt,typename TEq> void initSolverSolution(SparseCoordinatorData<TSol>& coord, TEq spEq, const int idx, SpectralFieldId id);
+   template <typename TSolverIt,typename TCoord,typename TEq> void initSolverSolution(TCoord& coord, TEq spEq, const int idx, SpectralFieldId id);
 
    /**
     * @brief Generic implementation to get the explicit linear input
     */
-   template <template <class,class,template <class> class> class TSol,typename TSolverIt,typename TEq> void getExplicitSolverInput(SparseCoordinatorData<TSol>& coord, TEq spEq, const int idx, SpectralFieldId id, const std::size_t opId, const typename SparseCoordinatorData<TSol>::ScalarVariable_map& scalVar, const typename SparseCoordinatorData<TSol>::VectorVariable_map& vectVar, std::shared_ptr<TransposeCoordinator> dataOp);
+   template <typename TSolverIt,typename TCoord,typename TEq> void getExplicitSolverInput(TCoord& coord, TEq spEq, const int idx, SpectralFieldId id, const std::size_t opId, const typename TCoord::ScalarVariable_map& scalVar, const typename TCoord::VectorVariable_map& vectVar, std::shared_ptr<TransposeCoordinator> dataOp);
 
    /**
     * @brief Generic implementation to get the solver input
     */
-   template <template <class,class,template <class> class> class TSol,typename TSolverIt,typename TEq> void getSolverInput(SparseCoordinatorData<TSol>& coord, TEq spEq, const int idx, SpectralFieldId id, const typename SparseCoordinatorData<TSol>::ScalarVariable_map& scalVar, const typename SparseCoordinatorData<TSol>::VectorVariable_map& vectVar);
+   template <typename TSolverIt,typename TCoord,typename TEq> void getSolverInput(TCoord& coord, TEq spEq, const int idx, SpectralFieldId id, const typename TCoord::ScalarVariable_map& scalVar, const typename TCoord::VectorVariable_map& vectVar);
 
    /**
     * @brief Compute the explicit linear input independently of solver type
@@ -235,17 +235,17 @@ namespace Solver {
    //
    //
 
-   template <template <class,class,template <class> class> class TSolver> std::size_t SparseCoordinatorData<TSolver>::solveTime() const
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> std::size_t SparseCoordinatorData<TSolver,TInterface>::solveTime() const
    {
       return this->mSolveTime;
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseCoordinatorData<TSolver>::setSolveTime(const std::size_t timeId)
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> void SparseCoordinatorData<TSolver,TInterface>::setSolveTime(const std::size_t timeId)
    {
       this->mSolveTime = timeId;
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseCoordinatorData<TSolver>::addSolver(typename SparseCoordinatorData<TSolver>::RealSolver_iterator, const int idx, const int start, const std::size_t timeId)
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> void SparseCoordinatorData<TSolver,TInterface>::addSolver(typename SparseCoordinatorData<TSolver,TInterface>::RealSolver_iterator, const int idx, const int start, const std::size_t timeId)
    {
       DebuggerMacro_msg("Creating real solver for idx = " + std::to_string(idx) + "/" + std::to_string(this->mRealSolvers.size()), 3);
 
@@ -256,7 +256,7 @@ namespace Solver {
 
       if(this->mRealSolvers.at(idx) == nullptr)
       {
-         auto spSolver = std::make_shared<SparseCoordinatorData<TSolver>::RealSolverType>(start,timeId);
+         auto spSolver = std::make_shared<SparseCoordinatorData<TSolver,TInterface>::RealSolverType>(start,timeId);
 
          this->mRealSolvers.at(idx) = spSolver;
       }
@@ -264,7 +264,7 @@ namespace Solver {
       DebuggerMacro_msg("... current number of real solvers = " + std::to_string(this->mRealSolvers.size()), 3);
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseCoordinatorData<TSolver>::addSolver(typename SparseCoordinatorData<TSolver>::ComplexSolver_iterator, const int idx, const int start, const std::size_t timeId)
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> void SparseCoordinatorData<TSolver,TInterface>::addSolver(typename SparseCoordinatorData<TSolver,TInterface>::ComplexSolver_iterator, const int idx, const int start, const std::size_t timeId)
    {
       DebuggerMacro_msg("Creating complex solver for idx = " + std::to_string(idx) + "/" + std::to_string(this->mComplexSolvers.size()), 3);
 
@@ -275,7 +275,7 @@ namespace Solver {
 
       if(this->mComplexSolvers.at(idx) == nullptr)
       {
-         auto spSolver = std::make_shared<SparseCoordinatorData<TSolver>::ComplexSolverType>(start,timeId);
+         auto spSolver = std::make_shared<SparseCoordinatorData<TSolver,TInterface>::ComplexSolverType>(start,timeId);
 
          this->mComplexSolvers.at(idx) = spSolver;
       }
@@ -283,7 +283,7 @@ namespace Solver {
       DebuggerMacro_msg("... current number of complex solvers = " + std::to_string(this->mComplexSolvers.size()), 3);
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseCoordinatorData<TSolver>::initStartRow()
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> void SparseCoordinatorData<TSolver,TInterface>::initStartRow()
    {
       for(auto rIt = this->mRealSolvers.begin(); rIt != this->mRealSolvers.end(); ++rIt)
       {
@@ -301,7 +301,7 @@ namespace Solver {
       }
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseCoordinatorData<TSolver>::clearSolvers()
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> void SparseCoordinatorData<TSolver,TInterface>::clearSolvers()
    {
       for(auto rIt = this->mRealSolvers.begin(); rIt != this->mRealSolvers.end(); ++rIt)
       {
@@ -320,7 +320,7 @@ namespace Solver {
       }
    }
 
-   template <template <class,class,template <class> class> class TSolver> MHDFloat SparseCoordinatorData<TSolver>::stepFraction()
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> MHDFloat SparseCoordinatorData<TSolver,TInterface>::stepFraction()
    {
       if(this->mRealSolvers.begin() != this->mRealSolvers.end())
       {
@@ -331,27 +331,27 @@ namespace Solver {
       }
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseCoordinatorData<TSolver>::setIterator(typename SparseCoordinatorData<TSolver>::RealSolver_iterator& solIt, const int idx)
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> void SparseCoordinatorData<TSolver,TInterface>::setIterator(typename SparseCoordinatorData<TSolver,TInterface>::RealSolver_iterator& solIt, const int idx)
    {
       solIt = this->mRealSolvers.begin();
       assert(std::distance(solIt, this->mRealSolvers.end()) > idx);
       std::advance(solIt, idx);
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseCoordinatorData<TSolver>::setIterator(typename SparseCoordinatorData<TSolver>::ComplexSolver_iterator& solIt, const int idx)
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> void SparseCoordinatorData<TSolver,TInterface>::setIterator(typename SparseCoordinatorData<TSolver,TInterface>::ComplexSolver_iterator& solIt, const int idx)
    {
       solIt = this->mComplexSolvers.begin();
       assert(std::distance(solIt, this->mComplexSolvers.end()) > idx);
       std::advance(solIt, idx);
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseCoordinatorData<TSolver>::setRange(typename SparseCoordinatorData<TSolver>::RealSolver_iterator& begIt, typename SparseCoordinatorData<TSolver>::RealSolver_iterator& endIt)
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> void SparseCoordinatorData<TSolver,TInterface>::setRange(typename SparseCoordinatorData<TSolver,TInterface>::RealSolver_iterator& begIt, typename SparseCoordinatorData<TSolver,TInterface>::RealSolver_iterator& endIt)
    {
       begIt = this->mRealSolvers.begin();
       endIt = this->mRealSolvers.end();
    }
 
-   template <template <class,class,template <class> class> class TSolver> void SparseCoordinatorData<TSolver>::setRange(typename SparseCoordinatorData<TSolver>::ComplexSolver_iterator& begIt, typename SparseCoordinatorData<TSolver>::ComplexSolver_iterator& endIt)
+   template <template <class,class,template <class> class> class TSolver, typename TInterface> void SparseCoordinatorData<TSolver,TInterface>::setRange(typename SparseCoordinatorData<TSolver,TInterface>::ComplexSolver_iterator& begIt, typename SparseCoordinatorData<TSolver,TInterface>::ComplexSolver_iterator& endIt)
    {
       begIt = this->mComplexSolvers.begin();
       endIt = this->mComplexSolvers.end();
@@ -362,7 +362,7 @@ namespace Solver {
    //
    //
 
-   template <template <class,class,template <class> class> class TSolver, typename TSolverIt> void setupSolverStorage(SparseCoordinatorData<TSolver>& coord, Equations::SharedIEquation spEq, const int idx, SpectralFieldId id)
+   template <typename TSolverIt,typename TCoord> void setupSolverStorage(TCoord& coord, Equations::SharedIEquation spEq, const int idx, SpectralFieldId id)
    {
       // Create iterator to current solver
       TSolverIt solIt;
@@ -372,7 +372,7 @@ namespace Solver {
       setupStorage(spEq, id, solIt);
    }
 
-   template <template <class,class,template <class> class> class TSolver,typename TSolverIt,typename TEq> void storeSolverSolution(SparseCoordinatorData<TSolver>& coord, TEq spEq, const int idx, SpectralFieldId id)
+   template <typename TSolverIt,typename TCoord,typename TEq> void storeSolverSolution(TCoord& coord, TEq spEq, const int idx, SpectralFieldId id)
    {
       // Create iterator to current solver
       TSolverIt solIt;
@@ -415,7 +415,7 @@ namespace Solver {
       }
    }
 
-   template <template <class,class,template <class> class> class TSolver,typename TSolverIt> void initSolvers(SparseCoordinatorData<TSolver>& coord)
+   template <typename TSolverIt,typename TCoord> void initSolvers(TCoord& coord)
    {
       // Create iterator to current solver
       TSolverIt solIt;
@@ -428,7 +428,7 @@ namespace Solver {
       }
    }
 
-   template <template <class,class,template <class> class> class TSolver,typename TSolverIt> void updateSolvers(SparseCoordinatorData<TSolver>& coord)
+   template <typename TSolverIt,typename TCoord> void updateSolvers(TCoord& coord)
    {
       // Create iterator to current solver
       TSolverIt solIt;
@@ -441,7 +441,7 @@ namespace Solver {
       }
    }
 
-   template <template <class,class,template <class> class> class TSolver,typename TSolverIt> std::pair<bool,MHDFloat> solveSolvers(SparseCoordinatorData<TSolver>& coord)
+   template <typename TSolverIt,typename TCoord> std::pair<bool,MHDFloat> solveSolvers(TCoord& coord)
    {
       // Create iterator to current solver
       TSolverIt solIt;
@@ -489,7 +489,7 @@ namespace Solver {
       return status;
    }
 
-   template <template <class,class,template <class> class> class TSolver,typename TSolverIt> void updateTimeMatrixSolvers(SparseCoordinatorData<TSolver>& coord, const MHDFloat dt)
+   template <typename TSolverIt,typename TCoord> void updateTimeMatrixSolvers(TCoord& coord, const MHDFloat dt)
    {
       // Create iterator to current solver
       TSolverIt solIt;
@@ -503,7 +503,7 @@ namespace Solver {
       }
    }
 
-   template <template <class,class,template <class> class> class TSolver,typename TSolverIt,typename TEq> void initSolverSolution(SparseCoordinatorData<TSolver>& coord, TEq spEq, const int idx, SpectralFieldId id)
+   template <typename TSolverIt,typename TCoord,typename TEq> void initSolverSolution(TCoord& coord, TEq spEq, const int idx, SpectralFieldId id)
    {
       // Create iterator to current solver
       TSolverIt solIt;
@@ -533,7 +533,7 @@ namespace Solver {
       (*solIt)->initSolutions();
    }
 
-   template <template <class,class,template <class> class> class TSolver,typename TSolverIt,typename TEq> void getExplicitSolverInput(SparseCoordinatorData<TSolver>& coord, TEq spEq, const int idx, SpectralFieldId id, const std::size_t opId, const typename SparseCoordinatorData<TSolver>::ScalarVariable_map& scalVar, const typename SparseCoordinatorData<TSolver>::VectorVariable_map& vectVar, std::shared_ptr<TransposeCoordinator> dataOp)
+   template <typename TSolverIt,typename TCoord,typename TEq> void getExplicitSolverInput(TCoord& coord, TEq spEq, const int idx, SpectralFieldId id, const std::size_t opId, const typename TCoord::ScalarVariable_map& scalVar, const typename TCoord::VectorVariable_map& vectVar, std::shared_ptr<TransposeCoordinator> dataOp)
    {
       // Create iterator to current complex field solver
       TSolverIt solIt;
@@ -545,7 +545,7 @@ namespace Solver {
       computeExplicitSolverInput<TSolverIt,TEq>(spEq, id, solIt, opId, scalVar, vectVar, dataOp);
    }
 
-   template <template <class,class,template <class> class> class TSolver,typename TSolverIt,typename TEq> void getSolverInput(SparseCoordinatorData<TSolver>& coord, TEq spEq, const int idx, SpectralFieldId id, const typename SparseCoordinatorData<TSolver>::ScalarVariable_map& scalVar, const typename SparseCoordinatorData<TSolver>::VectorVariable_map& vectVar)
+   template <typename TSolverIt,typename TCoord,typename TEq> void getSolverInput(TCoord& coord, TEq spEq, const int idx, SpectralFieldId id, const typename TCoord::ScalarVariable_map& scalVar, const typename TCoord::VectorVariable_map& vectVar)
    {
       // Apply constraint on solution
       spEq->applyConstraint(id.second, SolveTiming::Before::id());

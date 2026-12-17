@@ -14,11 +14,16 @@
 // Project includes
 //
 #include "Memory/MemoryResource.hpp"
+#include "Memory/Memory.hpp"
+#include "Memory/Cpu/NewDelete.hpp"
 #include "Profiler/Interface.hpp"
 #include "QuICC/Debug/DebuggerMacro.h"
 #include "QuICC/Equations/CopyUnknown.hpp"
 #include "QuICC/ModelOperator/QuasiInverse.hpp"
 #include "QuICC/ModelOperator/SplitQuasiInverse.hpp"
+#include "QuICC/ModelOperatorBoundary/SolverNoBc.hpp"
+#include "QuICC/ModelOperatorBoundary/SolverNoTau.hpp"
+#include "QuICC/ModelOperatorBoundary/SolverHasBc.hpp"
 #include "QuICC/Equations/CorrectSolution.hpp"
 #include "QuICC/Equations/CouplingInformation.hpp"
 #include "QuICC/Equations/AddSource.hpp"
@@ -34,8 +39,6 @@
 #include "Timestep/PredictorCorrector/Views/details/TimesteppperTools.hpp"
 #include "QuICC/Tools/Formatter.hpp"
 #include "View/ViewDense.hpp"
-#include "Memory/Memory.hpp"
-#include "Memory/Cpu/NewDelete.hpp"
 
 #define QUICC_DETAIL_PROF_LVL 3
 

@@ -1,5 +1,6 @@
 add_subdirectory(Communicators)
 add_subdirectory(Diagnostics)
+add_subdirectory(DiagnosticSolver)
 #add_subdirectory(EigenSolver)
 add_subdirectory(Equations)
 add_subdirectory(Framework)
