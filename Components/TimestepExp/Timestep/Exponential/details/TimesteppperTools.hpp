@@ -93,6 +93,11 @@ void computeAXPY(Matrix& y, const MHDFloat a, const Matrix& x);
 void computeAXPY(Matrix& y, const int jy, const MHDFloat a, const Matrix& x, const int jx);
 
 /**
+ * @brief Compute y = a*x + y on single column
+ */
+void computeAX(Matrix& y, const int jy, const MHDFloat a, const Matrix& x, const int jx);
+
+/**
  * @brief Compute y = a*x + y
  */
 void flattenAXPY(Matrix& y, const MHDFloat a, const View::View<MHDComplex, View::Attributes<View::DimLevelType<View::dense_t, View::dense_t>>>& x, const std::size_t startRow, const std::size_t col);
@@ -276,6 +281,22 @@ inline void computeAXPY(Matrix& y, const int jy, const MHDFloat a, const Matrix&
       {
          y.col(jy) += a*x.col(jx);
       }
+   }
+}
+
+inline void computeAX(Matrix& y, const int jy, const MHDFloat a, const Matrix& x, const int jx)
+{
+   assert(x.rows() == y.rows());
+   assert(jx < x.cols());
+   assert(jy == y.cols());
+
+   if(a == 1.0)
+   {
+      y.col(jy) = x.col(jx);
+   }
+   else
+   {
+      y.col(jy) = a*x.col(jx);
    }
 }
 

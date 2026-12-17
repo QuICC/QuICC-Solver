@@ -14,6 +14,7 @@
 // Project includes
 //
 #include "QuICC/Debug/DebuggerMacro.h"
+#include "Timestep/Exponential/Functors/IScaler.hpp"
 #include "Timestep/Exponential/Tags.hpp"
 #include "Timestep/Exponential/TimestepperInfo.hpp"
 #include "Timestep/Exponential/AugmentedJacobianFunctor.hpp"
@@ -268,6 +269,18 @@ namespace Exponential {
       auto spStepper = std::get<0>(stepData);
       if(!spStepper->isInitialized())
       {
+         // Set ranges for scaler
+         auto pScaler = pJac->pScaler();
+         if(pScaler)
+         {
+            auto&& startArr = std::get<1>(stepData);
+            for(std::size_t k = 0; k < startArr.size()-1; k++)
+            {
+               pJac->pScaler()->addRange(1.0, startArr.at(k), startArr.at(k+1));
+            }
+            pJac->pScaler()->addRange(1.0, *startArr.rbegin(), info.rows);
+         }
+
          DebuggerMacro_msg("Processing field ID =  " + std::to_string(info.fieldIndex) + " for solver index " + std::to_string(info.solverIndex), 3);
          spStepper->initPhi(pJac);
          spStepper->setInitialized();

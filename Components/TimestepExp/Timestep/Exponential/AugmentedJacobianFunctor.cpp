@@ -13,6 +13,7 @@
 #include "Timestep/Exponential/AugmentedJacobianFunctor.hpp"
 #include "Timestep/Exponential/Functors/FunctorData.hpp"
 #include "Timestep/Exponential/Functors/DoNothingFunctor.hpp"
+#include "Timestep/Exponential/Functors/IScaler.hpp"
 #include "Timestep/Exponential/Functors/ProcessRangeFunctor.hpp"
 #include "Timestep/Exponential/Functors/InputFunctor.hpp"
 #include "Timestep/Exponential/Functors/OutputFunctor.hpp"
@@ -22,6 +23,9 @@
 #include "QuICC/Io/Binary/DirectBinaryWriter.hpp"
 #include "QuICC/Pseudospectral/Coordinator.hpp"
 #include "QuICC/Debug/DebuggerMacro.h"
+
+//#define QUICC_EXP_WRITE_JACOBIAN
+//#define QUICC_EXP_WRITE_JACOBIAN_GENERIC
 
 namespace QuICC {
 
@@ -57,11 +61,10 @@ void AugmentedJacobianFunctor::operator()(Eigen::Ref<Matrix> out, Eigen::Ref<Mat
    }
 
    // Write full jacobian and stop
-   if(false)
-   {
+#ifdef QUICC_EXP_WRITE_JACOBIAN
       this->writeJacobian();
       QuICCEnv().abort(666);
-   }
+#endif
 
    // Copy data into handle
    this->mpHandle->col(0) = (this->mDt)*in.topRows(this->mAn);
@@ -94,11 +97,10 @@ void AugmentedJacobianFunctor::operator()(Eigen::Ref<Matrix> out, Eigen::Ref<Mat
    }
 
    // Write full jacobian and stop
-   if(false)
-   {
+#ifdef QUICC_EXP_WRITE_JACOBIAN_GENERIC
       this->writeJacobian();
       QuICCEnv().abort(666);
-   }
+#endif
 
    // Copy data into handle
    this->mpHandle->col(0) = c*in.topRows(this->mAn);
@@ -127,6 +129,10 @@ void AugmentedJacobianFunctor::updateB(const Matrix& matB)
 
 void AugmentedJacobianFunctor::applyJacobian() const
 {
+   // Scale state vector
+   if(this->mspScaler)
+      this->mspScaler->mul(*this->mpHandle, 0);
+
    int lastIt = *this->mcFixedIts.rbegin();
 
    DebuggerMacro_msg("Applying Jacobian to stepper handle", 3);
@@ -146,6 +152,10 @@ void AugmentedJacobianFunctor::applyJacobian() const
    // Update the equation input to the timestepper
    Functors::ProcessRangeFunctor processIn(this->mpIbefFunc, this->mpInFunc, this->mpNFunc, lastIt);
    processIn(this->mspData->eqInfos);
+
+   // Scale state vector
+   if(this->mspScaler)
+      this->mspScaler->div(*this->mpHandle, 0);
 }
 
 void AugmentedJacobianFunctor::setStepper(std::shared_ptr<TsFunctor> pStepper)
@@ -169,6 +179,16 @@ void AugmentedJacobianFunctor::setMatrixHandle(Matrix& mat)
    this->mpHandle = &mat;
    this->mAn = mat.rows();
    this->mN = this->mAn + this->mBn;
+}
+
+void AugmentedJacobianFunctor::setScaler(std::shared_ptr<Functors::IScaler> pScaler)
+{
+   this->mspScaler = pScaler;
+}
+
+std::shared_ptr<Functors::IScaler> AugmentedJacobianFunctor::pScaler() const
+{
+   return this->mspScaler;
 }
 
 void AugmentedJacobianFunctor::writeJacobian() const

@@ -35,6 +35,7 @@
 #include "Timestep/Exponential/Functors/OrthoCgs2Functor.hpp"
 #include "Timestep/Exponential/Functors/StandardInnerProduct.hpp"
 #include "Timestep/Exponential/Functors/EnergyInnerProduct.hpp"
+#include "Timestep/Exponential/Functors/ConstantScaler.hpp"
 #include "View/ViewDense.hpp"
 
 namespace QuICC {
@@ -644,9 +645,18 @@ template <typename TOperator,typename TData,typename TImpl> void EpirkTimesteppe
 template <typename TOperator, typename TData, typename TImpl>
 StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardOneStep()
 {
+   auto pScaler = this->mpJac->pScaler();
+   if(pScaler)
+      pScaler->update(this->reg(Register::Solution::id()), 0);
+
    std::vector<double> ts = {1};
    auto& matW = this->reg(Register::Intermediate::id());
    auto& matU = this->reg(Register::Rhs::id());
+
+   // Scale for input
+   if(pScaler)
+      pScaler->div(matU, this->mRhsCol);
+
    this->mpJac->setMatrixHandle(this->reg(Register::Temporary::id()));
 
    if constexpr(std::is_same_v<InnerProduct, Functors::EnergyInnerProduct>)
@@ -660,6 +670,10 @@ StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardOneStep()
    this->mKrylovM = this->mpPhi->compute(matW, ts, matU, 1, this->mKrylovM, PhiFunctor::Task::I);
    this->mpPhi->printInfo();
 
+   // Scale for output
+   if(pScaler)
+      pScaler->mul(matW, 0);
+
    details::computeAXPY(this->reg(Register::Solution::id()), 0, 1.0, matW, 0);
 
    StepStatus status(true, 1.0);
@@ -672,9 +686,14 @@ StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardMixedSr34()
    auto pSch = this->mspScheme;
    StepStatus status(false, 0.0);;
 
+   auto pScaler = this->mpJac->pScaler();
+
    // First step: compute vertical Krylov
    if(this->mStep == 0)
    {
+      if(pScaler)
+         pScaler->update(this->reg(Register::Solution::id()), 0);
+
       std::vector<double> ts = {};
       for(int k = 1; k < pSch->steps(); k++)
       {
@@ -683,6 +702,11 @@ StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardMixedSr34()
 
       auto& matW = this->reg(Register::Intermediate::id());
       auto& matU = this->reg(Register::Rhs::id());
+
+      // Scale for input
+      if(pScaler)
+         pScaler->div(matU, this->mRhsCol);
+
       this->mpJac->setMatrixHandle(this->reg(Register::Temporary::id()));
 
       if constexpr(std::is_same_v<InnerProduct, Functors::EnergyInnerProduct>)
@@ -700,14 +724,17 @@ StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardMixedSr34()
       details::duplicateCol(this->reg(Register::Solution::id()), 1, 0, 1.0);
       for(int k = 0; k < pSch->steps()-1; k++)
       {
-         details::computeAXPY(this->reg(Register::Solution::id()), k+2, -1.0, matW, k);
+         // Scale for output
+         if(pScaler)
+            pScaler->mul(matW, k);
+
+         details::computeAX(this->reg(Register::Solution::id()), k+2, -1.0, matW, k);
       }
    }
 
    // Intermediate steps
    if(this->mStep < pSch->steps() - 1)
    {
-      auto& matU = this->reg(Register::Rhs::id());
       // Compute Z_i
       details::duplicateCol(this->reg(Register::Solution::id()), 0, 1, 1.0);
       details::computeAXPY(this->reg(Register::Solution::id()), 0, -1.0, this->reg(Register::Solution::id()), this->mStep+2);
@@ -721,6 +748,7 @@ StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardMixedSr34()
       std::vector<double> ts = {1};
       auto& matW = this->reg(Register::Intermediate::id());
       auto& matU = this->reg(Register::Rhs::id());
+
       this->mpJac->setMatrixHandle(this->reg(Register::Temporary::id()));
 
       if constexpr(std::is_same_v<InnerProduct, Functors::EnergyInnerProduct>)
@@ -732,6 +760,12 @@ StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardMixedSr34()
       auto&& jac = *this->mpJac;
       if(pSch->order() == 3)
       {
+         if(pScaler)
+         {
+            pScaler->div(this->reg(Register::Solution::id()), 2);
+            pScaler->div(matU, 2);
+         }
+
          // Compute -J(Z_1 - y_n)
          jac(matU.col(3), this->reg(Register::Solution::id()).col(2), 1.0, false);
 
@@ -743,6 +777,14 @@ StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardMixedSr34()
       }
       else
       {
+         if(pScaler)
+         {
+            pScaler->div(this->reg(Register::Solution::id()), 2);
+            pScaler->div(this->reg(Register::Solution::id()), 3);
+            pScaler->div(matU, 2);
+            pScaler->div(matU, 3);
+         }
+
          // Compute -J(Z_1 - y_n)
          jac(matU.col(0), this->reg(Register::Solution::id()).col(2), 1.0, false);
 
@@ -770,6 +812,10 @@ StepStatus EpirkTimestepper<TOperator, TData, TImpl>::stepForwardMixedSr34()
       this->mpPhi->setup(ts, matU, pSch->maxPhiOrder());
       this->mKrylovM = this->mpPhi->compute(matW, ts, matU, pSch->maxPhiOrder(), this->mKrylovM, PhiFunctor::Task::I);
       this->mpPhi->printInfo();
+
+      // Scale for output
+      if(pScaler)
+         pScaler->mul(matW, 0);
 
       details::duplicateCol(this->reg(Register::Solution::id()), 0, 1, 1.0);
       details::computeAXPY(this->reg(Register::Solution::id()), 0, 1.0, matW, 0);

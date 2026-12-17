@@ -43,7 +43,10 @@
 #include "Timestep/Exponential/Functors/GetStepperFunctor.hpp"
 #include "Timestep/Exponential/Functors/InitSolutionFunctor.hpp"
 #include "Timestep/Exponential/Functors/CallExplicitPrognosticFunctor.hpp"
+#include "Timestep/Exponential/Functors/EnergyScaler.hpp"
 #include "Memory/Cpu/NewDelete.hpp"
+
+#define QUICC_USE_EXP_ENERGY_SCALER
 
 namespace QuICC {
 
@@ -194,6 +197,11 @@ private:
     */
    std::shared_ptr<AugmentedJacobianFunctor> mpJac;
 
+   /**
+    * @brief Shared internal Scaler
+    */
+   std::shared_ptr<Functors::IScaler> mpScaler;
+
    using TSFunctor = Functors::GetStepperFunctor<SolverCoordinator>;
    std::shared_ptr<TSFunctor> mpTsFunc;
 };
@@ -231,6 +239,13 @@ Interface<TScheme>::Interface(const MHDFloat time, const Matrix& cfl,
       jacItIds.insert(i + *this->mBaseItIds.rbegin() + 1);
    }
    this->mpJac = std::make_shared<AugmentedJacobianFunctor>(this->mspData, -1.0, Register::Temporary::id(), 0, jacItIds, this->mpPseudo, this->mpFieldIdMap, _mem);
+
+#ifdef QUICC_USE_EXP_ENERGY_SCALER
+   auto pScaler= std::make_shared<Functors::EnergyScaler>();
+#else
+   auto pScaler= nullptr; 
+#endif
+   this->mpJac->setScaler(pScaler);
 
    this->mSolverCoord.init(this->timestep(), infos, spScheme, this->mpJac);
 

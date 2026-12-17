@@ -23,6 +23,7 @@
 #include "Timestep/Exponential/Functors/InputFunctor.hpp"
 #include "Timestep/Exponential/Functors/GetInputFunctor.hpp"
 #include "Timestep/Exponential/Functors/OutputFunctor.hpp"
+#include "Timestep/Exponential/Functors/IScaler.hpp"
 #include "Timestep/Exponential/Tags.hpp"
 
 namespace QuICC {
@@ -85,6 +86,16 @@ class AugmentedJacobianFunctor
        * @brief Set data handle
        */
       void setMatrixHandle(Matrix& tmp);
+
+      /**
+       * @brief Set vector scaler
+       */
+      void setScaler(std::shared_ptr<Functors::IScaler> pScaler);
+
+      /**
+       * @brief Get vector scaler
+       */
+      std::shared_ptr<Functors::IScaler> pScaler() const;
 
       /**
        * @brief Set timestepper
@@ -217,6 +228,11 @@ class AugmentedJacobianFunctor
        * @brief Input functor
        */
       std::shared_ptr<Functors::InputFunctor<IviewFunctor, false>> mpInFunc;
+
+      /**
+       * @brief Scaler
+       */
+      std::shared_ptr<Functors::IScaler> mspScaler;
 };
 
 template <typename TInner>
