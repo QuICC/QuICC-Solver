@@ -55,9 +55,10 @@ void Coordinator::computeNonlinear(const int it)
          throw std::logic_error("Graph Jitter is not supported yet");
       }
 
+      auto&& spRes = this->mspRess.at(0);
       // Copy to view
       // Temperature
-      const auto& jwRes = *mspRes->cpu()->dim(Dimensions::Transform::TRA1D);
+      const auto& jwRes = *spRes->cpu()->dim(Dimensions::Transform::TRA1D);
       auto& temp = mScalarVariables[PhysicalNames::Temperature::id()];
       auto tempVarv = mId2View[PhysicalNames::Temperature::id()];
       details::copyScalar2View(tempVarv, temp, jwRes);
@@ -195,7 +196,7 @@ void Coordinator::computeNonlinear(const int it)
 
       // Copy back physical vel for cfl computation
       /// \todo move cfl computation in the graph and remove these copies
-      const auto& ftRes = *mspRes->cpu()->dim(Dimensions::Transform::TRA3D);
+      const auto& ftRes = *spRes->cpu()->dim(Dimensions::Transform::TRA3D);
       details::copyView2Vector(vecVel, UrVarv, UthetaVarv, UphiVarv, ftRes);
 
       if (mIsMag)

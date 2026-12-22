@@ -101,6 +101,16 @@ public:
          sol,
       const DiagnosticInfo& info);
 
+   /**
+    * @brief Update geostrophic flow
+    */
+   void updateGeostrophic(const std::vector<MHDFloat>& rhs);
+
+   /**
+    * @brief Get geostrophic flow RHS
+    */
+   void getRhsGeo(std::vector<MHDFloat>& geo);
+
 protected:
    /**
     * @brief add a solver
@@ -221,9 +231,9 @@ void InviscidCoordinator::updatePermutations(const DiagnosticInfo& info, T& solv
 
    auto m_ = std::max(m, std::size_t(1));
    std::size_t bi = 0; // index in block matrix
-   for(int k = 1; k <= maxL - m_ + 1; k++)
+   for(std::size_t k = 1; k <= maxL - m_ + 1; k++)
    {
-      for(int j = 0; j < k; j++)
+      for(std::size_t j = 0; j < k; j++)
       {
          if((k + j + 1) % 2 == info.fieldIndex)
          {

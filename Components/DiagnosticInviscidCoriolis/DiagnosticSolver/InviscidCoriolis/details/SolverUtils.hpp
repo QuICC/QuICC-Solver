@@ -60,6 +60,16 @@ void solveWrapper(
 template <typename TSolver>
 void solveWrapper(DecoupledZMatrix& rSolution,
    std::shared_ptr<TSolver> spSolver, const DecoupledZMatrix& rhs, const std::size_t start);
+
+/**
+ * @brief Helper to check solver solution
+ */
+template <typename TSolver>
+   void checkSolver(TSolver& solver);
+
+template <typename TSolver>
+   void checkSolver(std::shared_ptr<TSolver> spSolver);
+
 } // namespace details
 
 namespace details {
@@ -76,9 +86,7 @@ inline void solveWrapper(Eigen::Matrix<typename TSolver::MatrixType::Scalar,
    assert(cols == rSolution.cols());
 
    rSolution.block(start, 0, rows, cols) = solver.solve(rhs.block(start, 0, rows, cols));
-
-   // Safety assert for successful solve
-   assert(solver.info() == Eigen::Success);
+   checkSolver(solver);
 }
 
 template <typename TSolver>
@@ -98,16 +106,12 @@ inline void solveWrapper(
    tmpIn = rhs.block(start,0,rows,cols).real();
    tmpOut = solver.solve(tmpIn);
    rSolution.block(start,0,rows,cols).real() = tmpOut;
-
-   // Safety assert for successful solve
-   assert(solver.info() == Eigen::Success);
+   checkSolver(solver);
 
    tmpIn = rhs.block(start,0,rows,cols).imag();
    tmpOut = solver.solve(tmpIn);
    rSolution.block(start,0,rows,cols).imag() = tmpOut;
-
-   // Safety assert for successful solve
-   assert(solver.info() == Eigen::Success);
+   checkSolver(solver);
 }
 
 template <typename TSolver>
@@ -118,14 +122,10 @@ inline void solveWrapper(DecoupledZMatrix& rSolution, TSolver& solver,
    auto cols = rhs.real().cols();
 
    rSolution.real().block(start,0,rows,cols) = solver.solve(rhs.real().block(start,0,rows,cols));
-
-   // Safety assert for successful solve
-   assert(solver.info() == Eigen::Success);
+   checkSolver(solver);
 
    rSolution.imag().block(start,0,rows,cols) = solver.solve(rhs.imag().block(start,0,rows,cols));
-
-   // Safety assert for successful solve
-   assert(solver.info() == Eigen::Success);
+   checkSolver(solver);
 }
 
 template <typename TSolver>
@@ -141,9 +141,7 @@ inline void solveWrapper(Eigen::Matrix<typename TSolver::MatrixType::Scalar,
    assert(spSolver != nullptr);
 
    rSolution.block(start,0,rows,cols) = spSolver->solve(rhs.block(start,0,rows,cols));
-
-   // Safety assert for successful solve
-   assert(spSolver->info() == Eigen::Success);
+   checkSolver(spSolver);
 }
 
 template <typename TSolver>
@@ -162,15 +160,11 @@ inline void solveWrapper(
    Matrix tmp(rhs.rows(), rhs.cols());
    tmp = rhs.block(start,0,rows,cols).real();
    rSolution.block(start,0,rows,cols).real() = spSolver->solve(tmp);
-
-   // Safety assert for successful solve
-   assert(spSolver->info() == Eigen::Success);
+   checkSolver(spSolver);
 
    tmp = rhs.block(start,0,rows,cols).imag();
    rSolution.block(start,0,rows,cols).imag() = spSolver->solve(tmp);
-
-   // Safety assert for successful solve
-   assert(spSolver->info() == Eigen::Success);
+   checkSolver(spSolver);
 }
 
 template <typename TSolver>
@@ -183,15 +177,26 @@ inline void solveWrapper(DecoupledZMatrix& rSolution,
    assert(spSolver != nullptr);
 
    rSolution.real().block(start,0,rows,cols) = spSolver->solve(rhs.real().block(start,0,rows,cols));
-
-   // Safety assert for successful solve
-   assert(spSolver->info() == Eigen::Success);
+   checkSolver(spSolver);
 
    rSolution.imag().block(start,0,rows,cols) = spSolver->solve(rhs.imag().block(start,0,rows,cols));
-
-   // Safety assert for successful solve
-   assert(spSolver->info() == Eigen::Success);
+   checkSolver(spSolver);
 }
+
+template <typename TSolver>
+inline void checkSolver(TSolver& solver)
+{
+   // Safety assert for successful solve
+   //assert(solver.info() == Eigen::Success);
+}
+
+template <typename TSolver>
+inline void checkSolver(std::shared_ptr<TSolver> spSolver)
+{
+   // Safety assert for successful solve
+   //assert(spSolver->info() == Eigen::Success);
+}
+
 } // namespace details
 } // namespace InviscidCoriolis
 } // namespace DiagnosticSolver

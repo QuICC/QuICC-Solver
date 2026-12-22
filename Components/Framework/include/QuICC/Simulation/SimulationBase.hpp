@@ -90,8 +90,8 @@ public:
    /**
     * @brief Initialise the resolution
     */
-   template <typename TScheme, typename T2ndScheme = void>
-   void initResolution(std::shared_ptr<TScheme> spScheme, std::shared_ptr<T2ndScheme> sp2ndScheme = nullptr);
+   template <typename TScheme, typename ... TExtras>
+   void initResolution(std::shared_ptr<TScheme> spScheme, std::shared_ptr<TExtras>... spExtras);
 
    /**
     * @brief Create the simulation wide boundary conditions
@@ -331,8 +331,8 @@ std::pair<SharedResolution, Parallel::SplittingDescription> SimulationBase::make
    return best;
 }
 
-template <typename TScheme, typename T2ndScheme>
-void SimulationBase::initResolution(std::shared_ptr<TScheme> spScheme, std::shared_ptr<T2ndScheme> sp2ndScheme)
+template <typename TScheme, typename ... TExtras>
+void SimulationBase::initResolution(std::shared_ptr<TScheme> spScheme, std::shared_ptr<TExtras>... spExtras)
 {
    auto best = this->makeResolution<TScheme>(spScheme);
    this->mspRes = best.first;
@@ -340,13 +340,16 @@ void SimulationBase::initResolution(std::shared_ptr<TScheme> spScheme, std::shar
    // Initialize parallelisation setup for pseudospectral part
    this->mPseudospectral.initParallel(this->mspRes, best.second);
 
-   if constexpr(!std::is_same_v<void, T2ndScheme>)
+   ([&]
    {
-      auto best2nd = this->makeResolution<T2ndScheme>(sp2ndScheme, false);
-      auto sp2ndRes = best2nd.first;
+      if constexpr(!std::is_same_v<void, TExtras>)
+      {
+         auto bestExtra = this->makeResolution<TExtras>(spExtras, false);
+         auto spExtraRes = bestExtra.first;
 
-      this->mPseudospectral.set2ndResolution(sp2ndRes, best2nd.second);
-   }
+         this->mPseudospectral.addResolution(spExtraRes, bestExtra.second);
+      }
+   }(), ...);
 }
 
 template <typename TEquation>

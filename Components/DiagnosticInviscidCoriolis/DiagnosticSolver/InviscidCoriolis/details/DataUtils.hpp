@@ -128,7 +128,7 @@ void addOperators(SparseMatrixZ& mat, const MHDFloat c,
  */
 void addCorrection(DecoupledZMatrix& rVal,
    const std::vector<std::tuple<MHDComplex, int, int>>& corr,
-   const std::size_t startRow);
+   const PermVec& perm);
 
 /**
  * @brief Apply correction from tuple
@@ -136,7 +136,7 @@ void addCorrection(DecoupledZMatrix& rVal,
 template <typename TData>
 void addCorrection(TData& rVal,
    const std::vector<std::tuple<MHDComplex, int, int>>& corr,
-   const std::size_t startRow);
+   const PermVec& perm);
 
 /**
  * @brief Compute coefficient in geostrophic expansion
@@ -166,7 +166,7 @@ void computeSet(TData& y,
    const std::size_t y0)
 {
    assert(static_cast<std::size_t>(y.cols()) == x.dims()[1]);
-   assert(static_cast<std::size_t>(y.rows()) >= x.dims()[0] + startRow);
+   assert(static_cast<std::size_t>(y.rows()) >= x.dims()[0] + y0);
 
    for (std::size_t j = 0; j < x.dims()[1]; j++)
    {
@@ -185,8 +185,8 @@ inline void computeSet(DecoupledZMatrix& y,
 {
    assert(static_cast<std::size_t>(y.real().cols()) == x.dims()[1]);
    assert(static_cast<std::size_t>(y.imag().cols()) == x.dims()[1]);
-   assert(static_cast<std::size_t>(y.real().rows()) >= x.dims()[0] + startRow);
-   assert(static_cast<std::size_t>(y.imag().rows()) >= x.dims()[0] + startRow);
+   assert(static_cast<std::size_t>(y.real().rows()) >= x.dims()[0] + y0);
+   assert(static_cast<std::size_t>(y.imag().rows()) >= x.dims()[0] + y0);
 
    for (std::size_t j = 0; j < x.dims()[1]; j++)
    {
@@ -206,7 +206,7 @@ void computeSet(
    const TData& x, const std::size_t x0)
 {
    assert(static_cast<std::size_t>(x.cols()) == y.dims()[1]);
-   assert(static_cast<std::size_t>(x.rows()) >= y.dims()[0] + startRow);
+   assert(static_cast<std::size_t>(x.rows()) >= y.dims()[0] + x0);
 
    for (std::size_t j = 0; j < y.dims()[1]; j++)
    {
@@ -225,8 +225,8 @@ inline void computeSet(
 {
    assert(static_cast<std::size_t>(x.real().cols()) == y.dims()[1]);
    assert(static_cast<std::size_t>(x.imag().cols()) == y.dims()[1]);
-   assert(static_cast<std::size_t>(x.real().rows()) >= y.dims()[0] + startRow);
-   assert(static_cast<std::size_t>(x.imag().rows()) >= y.dims()[0] + startRow);
+   assert(static_cast<std::size_t>(x.real().rows()) >= y.dims()[0] + x0);
+   assert(static_cast<std::size_t>(x.imag().rows()) >= y.dims()[0] + x0);
 
    for (std::size_t j = 0; j < y.dims()[1]; j++)
    {
@@ -424,7 +424,7 @@ inline void addCorrection(DecoupledZMatrix& rVal,
       auto&& j = std::get<2>(c);
       for(auto&& p: perm)
       {
-         if(p.second == i)
+         if(p.second == static_cast<std::size_t>(i))
          {
             rVal.real()(p.first, j) += val.real();
             rVal.imag()(p.first, j) += val.imag();
@@ -446,7 +446,7 @@ inline void addCorrection(TData& rVal,
       auto&& j = std::get<2>(c);
       for(auto&& p: perm)
       {
-         if(p.second == i)
+         if(p.second == static_cast<std::size_t>(i))
          {
             rVal(p.first, j) += val;
             break;
@@ -473,7 +473,7 @@ MHDFloat geostrophicCoeff(const std::vector<MHDFloat>& g, const TData& x,
 inline MHDFloat geostrophicCoeff(const std::vector<MHDFloat>& g, const DecoupledZMatrix& x,
    const std::size_t x0)
 {
-   assert(x.cols() == 1);
+   assert(x.real().cols() == 1);
 
    MHDFloat c = 0;
    for(std::size_t i = 0; i < g.size(); i++)
@@ -487,7 +487,7 @@ inline MHDFloat geostrophicCoeff(const std::vector<MHDFloat>& g, const Decoupled
 template <typename TData>
 void addGeostrophic(TData& y, const MHDFloat c, const std::vector<MHDFloat>& g, const std::size_t y0)
 {
-   assert(x.cols() == 1);
+   assert(y.cols() == 1);
 
    for(std::size_t i = 0; i < g.size(); i++)
    {
@@ -498,7 +498,7 @@ void addGeostrophic(TData& y, const MHDFloat c, const std::vector<MHDFloat>& g, 
 inline void addGeostrophic(DecoupledZMatrix& y,
 const MHDFloat c, const std::vector<MHDFloat>& g,  const std::size_t y0)
 {
-   assert(x.cols() == 1);
+   assert(y.real().cols() == 1);
 
    for(std::size_t i = 0; i < g.size(); i++)
    {

@@ -58,9 +58,22 @@ namespace QuICC {
       // Create simulation
       auto spSim = std::make_shared<Simulation>();
 
-      // Set and tune spatial scheme
-      auto spScheme = std::make_shared<typename TModel::SchemeType>(model.SchemeFormulation(), GridPurpose::SIMULATION);
-      model.tuneScheme(spScheme);
+      auto spSchemes = TModel::template getSchemes<TModel>(model.SchemeFormulation(), GridPurpose::SIMULATION);
+      std::apply(
+            [&](auto&&... args)
+            {
+            (
+            [&]
+            {
+            if(args)
+            {
+               if constexpr(!std::is_same_v<typename std::remove_reference_t<decltype(args)>::element_type, void>)
+               {
+                  model.tuneScheme(args);
+               }
+            }
+            }(), ...);
+            }, spSchemes);
 
       // Create list of field ID strings for boundary conditions
       std::vector<std::string> bcNames = model.backend().fieldNames();
@@ -71,6 +84,9 @@ namespace QuICC {
       // Get model configuration tags
       auto modelCfg = model.configTags();
 
+      // First scheme is main scheme
+      auto spScheme = std::get<0>(spSchemes);
+
       // Add configuration file and parameters
       spSim->setConfiguration(spScheme->dimension(), spScheme->tag(), model.backend().isPeriodicBox(), bcNames, ndNames, modelCfg);
 
@@ -78,27 +94,36 @@ namespace QuICC {
       std::map<std::string,MHDFloat> cfg;
       std::set<SpatialScheme::Feature> features;
       spSim->getConfig(cfg, features, model.version());
-      spScheme->enable(features);
+
+      // Enable features in schemes
+      std::apply(
+            [&](auto&&... args)
+            {
+            (
+            [&]
+            {
+            if(args)
+            {
+               if constexpr(!std::is_same_v<typename std::remove_reference_t<decltype(args)>::element_type, void>)
+               {
+                  args->enable(features);
+               }
+            }
+            }(), ...);
+            }, spSchemes);
+
+
       model.configure(spScheme->features());
       spSim->updateConfig(model.backend().automaticParameters(cfg));
 
       spSim->initBase();
 
-      if constexpr(!std::is_same_v<typename TModel::SecondarySchemeType, void>)
-      {
-         // Set and tune spatial scheme
-         auto sp2ndScheme = std::make_shared<typename TModel::SecondarySchemeType>(model.SchemeFormulation(), GridPurpose::SIMULATION);
-         model.tuneScheme(sp2ndScheme);
-         sp2ndScheme->enable(features);
-
-         // Initialise resolution
-         spSim->initResolution(spScheme, sp2ndScheme);
-      }
-      else
-      {
-         // Initialise resolution
-         spSim->initResolution(spScheme);
-      }
+      // Init resolultion
+      std::apply(
+            [&](auto&&... args)
+            {
+               spSim->initResolution(args...);
+            }, spSchemes);
 
       StageTimer stage;
 

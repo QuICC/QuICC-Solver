@@ -134,7 +134,7 @@ void InviscidCoordinator::updateRhs(const DiagnosticInfo& info,
    {
       if(info.isComplex)
       {
-         assert(this->mComplexSteppers.count(info.solverIndex) > 0);
+         assert(this->mComplexSolvers.count(info.solverIndex) > 0);
          auto& solData = this->mComplexSolvers.at(info.solverIndex);
          auto spSolver = std::get<0>(solData);
          auto& meta = std::get<1>(solData);
@@ -145,7 +145,7 @@ void InviscidCoordinator::updateRhs(const DiagnosticInfo& info,
       }
       else
       {
-         assert(this->mRealSteppers.count(info.solverIndex) > 0);
+         assert(this->mRealSolvers.count(info.solverIndex) > 0);
          auto& solData = this->mRealSolvers.at(info.solverIndex);
          auto spSolver = std::get<0>(solData);
          auto& meta = std::get<1>(solData);
@@ -160,7 +160,7 @@ void InviscidCoordinator::updateRhs(const DiagnosticInfo& info,
    {
       if(info.isComplex)
       {
-         assert(this->mComplexSteppers.count(info.solverIndex) > 0);
+         assert(this->mComplexSolvers.count(info.solverIndex) > 0);
          auto& solData = this->mComplexSolvers.at(info.solverIndex);
          auto spSolver = std::get<0>(solData);
          auto& meta = std::get<1>(solData);
@@ -171,7 +171,7 @@ void InviscidCoordinator::updateRhs(const DiagnosticInfo& info,
       }
       else
       {
-         assert(this->mRealSteppers.count(info.solverIndex) > 0);
+         assert(this->mRealSolvers.count(info.solverIndex) > 0);
          auto& solData = this->mRealSolvers.at(info.solverIndex);
          auto spSolver = std::get<0>(solData);
          auto& meta = std::get<1>(solData);
@@ -235,6 +235,36 @@ void InviscidCoordinator::solveSystems(const std::size_t timeId)
    DebuggerMacro_msg("Running real solvers", 6);
    std::pair<bool, MHDFloat> dStatus = this->runSolvers(timeId, this->mRealSolvers);
    DebuggerMacro_msg("... done", 6);
+}
+
+void InviscidCoordinator::updateGeostrophic(const std::vector<MHDFloat>& geo)
+{
+   for(auto&& solData: this->mComplexSolvers)
+   {
+      auto spSolver = std::get<0>(solData.second);
+      spSolver->setGeostrophic(geo);
+   }
+
+   for(auto&& solData: this->mRealSolvers)
+   {
+      auto spSolver = std::get<0>(solData.second);
+      spSolver->setGeostrophic(geo);
+   }
+}
+
+void InviscidCoordinator::getRhsGeo(std::vector<MHDFloat>& rhs)
+{
+   for(auto&& solData: this->mComplexSolvers)
+   {
+      auto spSolver = std::get<0>(solData.second);
+      spSolver->getRhsGeo(rhs);
+   }
+
+   for(auto&& solData: this->mRealSolvers)
+   {
+      auto spSolver = std::get<0>(solData.second);
+      spSolver->getRhsGeo(rhs);
+   }
 }
 
 } // namespace InviscidCoriolis

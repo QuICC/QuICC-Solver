@@ -43,6 +43,12 @@ namespace DiagnosticSolver {
          /// Typedef for a shared vector equation range
          typedef std::pair<VectorEquation_iterator, VectorEquation_iterator>  VectorEquation_range;
 
+         /// Typedef for a shared scalar variable
+         typedef Framework::Selector::VariantSharedScalarVariable  ScalarVariable;
+
+         /// Typedef for a shared vector variable
+         typedef Framework::Selector::VariantSharedVectorVariable  VectorVariable;
+
          /// Typedef for a shared scalar variable map
          typedef std::map<std::size_t, Framework::Selector::VariantSharedScalarVariable>  ScalarVariable_map;
 

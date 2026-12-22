@@ -262,11 +262,11 @@ public:
       const Parallel::SplittingDescription& descr);
 
    /**
-    * @brief Set secondary resolution
+    * @brief add secondary resolution
     *
     * @param descr Description of parallelisation
     */
-   void set2ndResolution(SharedResolution spRes,
+   void addResolution(SharedResolution spRes,
       const Parallel::SplittingDescription& descr);
 
    /**
@@ -586,14 +586,9 @@ protected:
    std::set<int> mBaseIts;
 
    /**
-    * @brief Shared resolution
+    * @brief Shared resolutions
     */
-   SharedResolution mspRes;
-
-   /**
-    * @brief Shared secondary resolution
-    */
-   SharedResolution msp2ndRes;
+   std::vector<SharedResolution> mspRess;
 
    /**
     * @brief Shared resolution

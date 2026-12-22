@@ -88,6 +88,20 @@ public:
     */
    virtual void addStorage(const int rows, const int cols) = 0;
 
+   /**
+    * @brief Get RHS for geostrophic flow
+    *
+    * @param geo geostrophic expansion
+    */
+   void getRhsGeo(std::vector<MHDFloat>& geo) const;
+
+   /**
+    * @brief Set geostrophic flow
+    *
+    * @param geo set geostrophic expandion
+    */
+   void setGeostrophic(const std::vector<MHDFloat>& geo);
+
 protected:
    /// Typedef for LU solver
    typedef typename TImpl::template LuSolverType<TOperator> LuSolverType;
@@ -361,6 +375,26 @@ void ISolverBase<TOperator, TData, TImpl>::setInitialized()
 template <typename TOperator, typename TData, typename TImpl>
 void ISolverBase<TOperator, TData, TImpl>::initMatrices()
 {
+}
+
+template <typename TOperator, typename TData, typename TImpl>
+void ISolverBase<TOperator, TData, TImpl>::getRhsGeo(
+   std::vector<MHDFloat>& geo) const
+{
+   if(this->mcUseCod)
+   {
+      geo = this->mRg;
+   }
+}
+
+template <typename TOperator, typename TData, typename TImpl>
+void ISolverBase<TOperator, TData, TImpl>::setGeostrophic(const std::vector<MHDFloat>& geo)
+{
+   if(this->mcUseCod)
+   {
+      assert(geo.size() == this->mUg.size());
+      this->mUg = geo;
+   }
 }
 
 } // namespace InviscidCoriolis

@@ -25,5 +25,10 @@ namespace SpatialScheme {
       this->mDims = dims;
    }
 
+   std::vector<int> IMesher::dims() const
+   {
+      return this->mDims;
+   }
+
 } // SpatialScheme
 } // QuICC

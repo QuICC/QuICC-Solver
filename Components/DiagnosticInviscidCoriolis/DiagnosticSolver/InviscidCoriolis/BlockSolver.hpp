@@ -172,7 +172,7 @@ void BlockSolver<TOperator, TData, TImpl>::buildOperators(
    auto maxK = maxL - m_ + 1;
 
    // compute block matrices
-   for(int k = 1; k <= maxK; k++)
+   for(std::size_t k = 1; k <= maxK; k++)
    {
       TOperator mat(k,k);
       this->blockMat(mat, m);
@@ -182,7 +182,7 @@ void BlockSolver<TOperator, TData, TImpl>::buildOperators(
    // Compute geostrophic basis
    if(m == 0)
    {
-      for(int k = 1; k <= maxK; k+=2)
+      for(std::size_t k = 1; k <= maxK; k+=2)
       {
          std::vector<MHDFloat> g(k/2 + 1, 0);
          this->geoBasis(g);
@@ -263,13 +263,13 @@ void BlockSolver<TOperator, TData, TImpl>::blockMat(Matrix& mat, const std::size
    mat.setZero();
 
    // Fill diagonal
-   for(int j = 0; j < k; j++)
+   for(std::size_t j = 0; j < k; j++)
    {
       MHDFloat dj = static_cast<MHDFloat>(m_ + j);
       mat(j,j) = this->dK(dj,dm);
    }
    // Fill off diagonals
-   for(int j = 0; j < k-1; j++)
+   for(std::size_t j = 0; j < k-1; j++)
    {
       MHDFloat dj = static_cast<MHDFloat>(m_ + j);
       mat(j,j+1) = this->aK(dj, dm);
@@ -288,14 +288,14 @@ void BlockSolver<TOperator, TData, TImpl>::blockMat(MatrixZ& mat, const std::siz
    mat.setZero();
 
    // Fill diagonal
-   for(int j = 0; j < k; j++)
+   for(std::size_t j = 0; j < k; j++)
    {
       MHDFloat dj = static_cast<MHDFloat>(m_ + j);
       mat(j,j) = MHDComplex(0, - this->dK(dj, dm));
    }
 
    // Fill off diagonals
-   for(int j = 0; j < k-1; j++)
+   for(std::size_t j = 0; j < k-1; j++)
    {
       MHDFloat dj = static_cast<MHDFloat>(m_ + j);
       mat(j,j+1) = std::pow(-1,k+j+1)*this->aK(dj, dm);

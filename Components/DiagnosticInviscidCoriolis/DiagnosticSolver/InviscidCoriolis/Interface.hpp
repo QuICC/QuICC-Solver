@@ -125,6 +125,16 @@ protected:
    void translate(std::vector<DiagnosticInfo>& infos,
       const ScalarEquation_range& scalEq, const VectorEquation_range& vectEq);
 
+   /**
+    * @brief Update geostrophic flow input to solver
+    */
+   void getGeo();
+
+   /**
+    * @brief Transfer geostrophic flow from solver
+    */
+   void transferGeo();
+
 private:
    /**
     * @brief Solve timing
@@ -145,6 +155,12 @@ private:
     * @brief
     */
    std::shared_ptr<Memory::memory_resource> _mem;
+
+   /**
+    * @brief Geostrophic flow variable
+    */
+   ScalarVariable mGeoFlow;
+   
 };
 
 /**

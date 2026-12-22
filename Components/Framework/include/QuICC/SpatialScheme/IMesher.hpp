@@ -43,6 +43,11 @@ namespace SpatialScheme {
          virtual void init(const std::vector<int>& dims, const std::map<std::size_t,std::vector<std::size_t>>& options);
 
          /**
+          * @brief Get global simulation dimension, potentially modified
+          */
+         std::vector<int> dims() const;
+
+         /**
           * @brief Size of physical grid 1D
           */
          virtual int nPhys1D() const = 0;

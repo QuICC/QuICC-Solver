@@ -13,6 +13,7 @@ set(tags
   FluctVelocityX
   FluctVelocityY
   FluctVelocityZ
+  GeostrophicFlow
   JacobianMagnetic
   JacobianMomentum
   JacobianTemperature

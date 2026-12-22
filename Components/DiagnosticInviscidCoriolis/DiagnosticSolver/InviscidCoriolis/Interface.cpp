@@ -12,6 +12,7 @@
 #include "Profiler/Interface.hpp"
 #include "QuICC/Debug/DebuggerMacro.h"
 #include "QuICC/Enums/Dimensions.hpp"
+#include "QuICC/PhysicalNames/GeostrophicFlow.hpp"
 #include "QuICC/SolveTiming/Never.hpp"
 #include "QuICC/SolveTiming/After.hpp"
 #include "QuICC/SolveTiming/Before.hpp"
@@ -86,7 +87,7 @@ void Interface::translate(std::vector<DiagnosticInfo>& infos,
 
                   info.pExtra = std::make_shared<ExtraDiagnosticInfo>();
                   auto eigs = cinfo.couplingTools().getIndexes(res, info.idx);
-                  assert(eigs.size() = 1);
+                  assert(eigs.size() == 1);
                   info.pExtra->m = static_cast<std::size_t>(eigs.at(0));
                   info.pExtra->maxN = res.sim().dim(Dimensions::Simulation::SIM1D, Dimensions::Space::SPECTRAL) - 1;
                   info.pExtra->maxL = res.sim().dim(Dimensions::Simulation::SIM2D, Dimensions::Space::SPECTRAL) - 1;
@@ -116,14 +117,30 @@ void Interface::solve(const ScalarEquation_range& scalEq,
    const VectorEquation_range& vectEq, const ScalarVariable_map& scalVar,
    const VectorVariable_map& vectVar)
 {
+   // Get geostrophic flow variable
+   std::visit(
+      [&](auto&& sp)
+      {
+         if(!sp)
+         {
+            this->mGeoFlow = scalVar.at(PhysicalNames::GeostrophicFlow::id());
+         }
+      }, this->mGeoFlow);
+
    // Update the equation input to linear solver
    this->getInput(scalEq, vectEq);
+
+   // Update Geostrophic flow
+   this->getGeo();
 
    // Solve all the linear systems
    this->mSolverCoord.solveSystems(this->mSolveTime);
 
    // Transfer timestep output back to equations
    this->transferOutput(scalEq, vectEq);
+
+   // Transfer Geostrophic flow RHS
+   this->transferGeo();
 
    // Clear the solver RHS
    this->mSolverCoord.clearSolvers();
@@ -564,6 +581,59 @@ void Interface::transferOutput(const ScalarEquation_range& scalEq,
 
    processOutput(scalEq);
    processOutput(vectEq);
+}
+
+void Interface::getGeo()
+{
+   if(this->mSolveTime == SolveTiming::Before::id())
+   {
+      Profiler::RegionFixture<2> fix("Diagnostic-getGeo");
+
+      // Update geostrophic flow
+      std::vector<MHDFloat> geo;
+      std::visit(
+         [&](auto&& p)
+         {
+            auto nN = p->dom(0).perturbation().profile(0,0).rows();
+            geo.reserve(nN);
+            for(int i = 0; i < nN; i++)
+            {
+               auto val = p->dom(0).perturbation().profile(0,0)(i);
+               geo.push_back(std::real(val));
+            }
+         },
+         this->mGeoFlow);
+      std::cerr<< "SETTING GEO" << std::endl;
+      for(auto&& v: geo)
+         std::cerr << v << ", ";
+      std::cerr << std::endl;
+      this->mSolverCoord.updateGeostrophic(geo);
+   }
+}
+
+void Interface::transferGeo()
+{
+   if(this->mSolveTime == SolveTiming::Before::id())
+   {
+      Profiler::RegionFixture<2> fix("Diagnostic-transferGeo");
+
+      // Transfer geostrophic flow RHS
+      std::vector<MHDFloat> rhs;
+      this->mSolverCoord.getRhsGeo(rhs);
+      std::cerr<< "GETTING RHS GEO" << std::endl;
+      for(auto&& v: rhs)
+         std::cerr << v << ", ";
+      std::cerr << std::endl;
+      std::visit(
+         [&](auto&& p)
+         {
+            for(std::size_t i = 0; i < rhs.size(); i++)
+            {
+               p->dom(0).perturbation().profile(0,0)(i) = -rhs.at(i);
+            }
+         },
+         this->mGeoFlow);
+   }
 }
 
 void buildMatrixWrapper(std::map<std::size_t, DecoupledZSparse>& ops, Equations::SharedIEquation spEq, FieldComponents::Spectral::Id comp,

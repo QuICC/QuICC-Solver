@@ -373,15 +373,17 @@ void Coordinator::initTransformCoordinator()
    std::map<std::size_t, NonDimensional::SharedINumber> runOptions(
       this->mspEqParams->map());
 
+   auto&& spRes = this->mspRess.at(0);
+
    // Compute pack sizes
    std::vector<ArrayI> packs;
    Transform::TransformCoordinatorTools::computePacks(packs,
       this->mspFwdGrouper, this->mspBwdGrouper, this->mFwdTree, mBwdTree,
-      this->it(), this->mspRes);
+      this->it(), spRes);
 
    // Initialise the transform coordinator
    Transform::TransformCoordinatorTools::init(this->mTransformCoordinator,
-      this->mspFwdGrouper, this->mspBwdGrouper, packs, this->mspRes,
+      this->mspFwdGrouper, this->mspBwdGrouper, packs, spRes,
       runOptions, this->onlySpectralLegacyConverter());
 }
 
@@ -391,9 +393,8 @@ void Coordinator::initParallel(SharedResolution spRes,
    StageTimer stage;
    stage.start("intializing transform grouper");
 
-   // Store the shared resolution object
-   this->mspRes = spRes;
-   this->msp2ndRes = nullptr;
+   // Add main resolution
+   this->addResolution(spRes, descr);
 
    // Initialise the transform grouper
    Parallel::setGrouper(descr, this->mspFwdGrouper, this->mspBwdGrouper);
@@ -405,10 +406,10 @@ void Coordinator::initParallel(SharedResolution spRes,
    stage.done();
 }
 
-void Coordinator::set2ndResolution(SharedResolution spRes,
+void Coordinator::addResolution(SharedResolution spRes,
    const Parallel::SplittingDescription& descr)
 {
-   this->msp2ndRes = spRes;
+   this->mspRess.emplace_back(spRes);
 }
 
 void Coordinator::updatePhysical(const int it)
@@ -471,13 +472,8 @@ void Coordinator::init(const Array& tstep, const SharedSimulationBoundary spBcs)
       RequirementTools::mergeRequirements(varInfo, this->mScalarEquations.at(j),
          this->mVectorEquations.at(j));
    }
-   std::vector<SharedResolution> spRess = {this->mspRes};
-   if(this->msp2ndRes)
-   {
-      spRess.push_back(this->msp2ndRes);
-   }
    RequirementTools::initVariables(this->mScalarVariables,
-      this->mVectorVariables, varInfo, spRess);
+      this->mVectorVariables, varInfo, this->mspRess);
 
    // Map variables to the equations and set nonlinear requirements
    std::vector<std::size_t> unmapped;
@@ -665,7 +661,8 @@ void Coordinator::initImposed()
       RequirementTools::mergeImposedRequirements(varInfo,
          this->mScalarEquations.at(j), this->mVectorEquations.at(j));
    }
-   std::vector<SharedResolution> spRess = {this->mspRes};
+   // Only use first resolution
+   std::vector<SharedResolution> spRess(this->mspRess.begin(), mspRess.begin()+1);
    RequirementTools::initVariables(this->mImposedScalarVariables,
       this->mImposedVectorVariables, varInfo, spRess);
 
@@ -700,14 +697,15 @@ void Coordinator::initImposed()
       std::make_shared<Transform::TransformCoordinatorType>();
 
    // Initialise the transform coordinator
+   auto&& spRes = this->mspRess.at(0);
    std::vector<ArrayI> packs;
    Transform::TransformCoordinatorTools::computePacks(packs,
       this->mspImposedFwdGrouper, this->mspImposedBwdGrouper,
-      {{0, forwardTree}}, {{0, backwardTree}}, {0}, this->mspRes);
+      {{0, forwardTree}}, {{0, backwardTree}}, {0}, spRes);
 
    Transform::TransformCoordinatorTools::init(
       *this->mspImposedTransformCoordinator, this->mspImposedFwdGrouper,
-      this->mspImposedBwdGrouper, packs, this->mspRes, runOptions, this->onlySpectralLegacyConverter());
+      this->mspImposedBwdGrouper, packs, spRes, runOptions, this->onlySpectralLegacyConverter());
 }
 
 void Coordinator::initSolvers()

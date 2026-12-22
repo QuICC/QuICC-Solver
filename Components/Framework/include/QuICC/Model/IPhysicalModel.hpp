@@ -9,6 +9,7 @@
 // System includes
 //
 #include <string>
+#include <tuple>
 #include <vector>
 #include <set>
 #include <memory>
@@ -20,6 +21,7 @@
 #include "QuICC/Model/IModelBackend.hpp"
 #include "DenseSM/Chebyshev/LinearMap/RadialTorPolFunction.hpp"
 
+#include <iostream>
 namespace QuICC {
 
 namespace Model {
@@ -108,6 +110,13 @@ namespace Model {
                                                                                  const std::size_t id, 
                                                                                  std::shared_ptr<TApp> spSim,
                                                                                  std::vector<std::shared_ptr<QuICC::DenseSM::Chebyshev::LinearMap::RadialTorPolFunction>> pF);
+
+         /**
+          * @brief Build shared pointer of Scheme
+          */
+         template <typename TModel>
+            static std::tuple<std::shared_ptr<typename TModel::SchemeType>,std::shared_ptr<typename TModel::SecondarySchemeType>> getSchemes(const VectorFormulation::Id formId, const GridPurpose::Id purposeId);
+
       protected:
          /**
           * @brief Register Named IDs needed for simulation
@@ -174,6 +183,24 @@ namespace Model {
       {
          return nullptr;
       }
+   }
+
+   template <typename TModel>
+      std::tuple<std::shared_ptr<typename TModel::SchemeType>, std::shared_ptr<typename TModel::SecondarySchemeType>> IPhysicalModel::getSchemes(const VectorFormulation::Id formId, const GridPurpose::Id purposeId)
+   {
+      // Main scheme
+      auto spScheme = std::make_shared<typename TModel::SchemeType>(formId, purposeId);
+
+      // Secondary scheme
+      std::shared_ptr<typename TModel::SecondarySchemeType> sp2nd = nullptr;
+      if constexpr(!std::is_same_v<typename TModel::SecondarySchemeType, void>)
+      {
+         // Set and tune spatial scheme
+         sp2nd= std::make_shared<typename TModel::SecondarySchemeType>(formId, purposeId);
+      }
+
+      std::tuple<std::shared_ptr<typename TModel::SchemeType>, std::shared_ptr<typename TModel::SecondarySchemeType>> t = std::make_tuple(spScheme, sp2nd);
+      return t;
    }
 
 }

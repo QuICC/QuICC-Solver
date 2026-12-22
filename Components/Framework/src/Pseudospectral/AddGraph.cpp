@@ -35,21 +35,22 @@ void Coordinator::addGraph(const std::string& graphStr,
 void Coordinator::processGraph(const std::string& graphStr,
    const Graph::PhysicalParameters<MHDFloat>& physParams)
 {
-   // get Dims from mspRes
+   // get Dims from first in mspRess
+   auto&& spRes = this->mspRess.at(0);
    // std::uint32_t Nr = jwRes.dim<Dimensions::Data::DATF1D>();
-   std::uint32_t Nr = mspRes->sim().dim(Dimensions::Simulation::SIM1D,
+   std::uint32_t Nr = spRes->sim().dim(Dimensions::Simulation::SIM1D,
       Dimensions::Space::PHYSICAL);
-   std::uint32_t N = mspRes->sim().dim(Dimensions::Simulation::SIM1D,
+   std::uint32_t N = spRes->sim().dim(Dimensions::Simulation::SIM1D,
       Dimensions::Space::SPECTRAL);
    // std::uint32_t Ntheta = alRes.dim<Dimensions::Data::DATF1D>();
-   std::uint32_t Ntheta = mspRes->sim().dim(Dimensions::Simulation::SIM2D,
+   std::uint32_t Ntheta = spRes->sim().dim(Dimensions::Simulation::SIM2D,
       Dimensions::Space::PHYSICAL);
-   std::uint32_t L = mspRes->sim().dim(Dimensions::Simulation::SIM2D,
+   std::uint32_t L = spRes->sim().dim(Dimensions::Simulation::SIM2D,
       Dimensions::Space::SPECTRAL);
    // std::uint32_t Nphi = ftRes.dim<Dimensions::Data::DATF1D>();
-   std::uint32_t Nphi = mspRes->sim().dim(Dimensions::Simulation::SIM3D,
+   std::uint32_t Nphi = spRes->sim().dim(Dimensions::Simulation::SIM3D,
       Dimensions::Space::PHYSICAL);
-   std::uint32_t M = mspRes->sim().dim(Dimensions::Simulation::SIM3D,
+   std::uint32_t M = spRes->sim().dim(Dimensions::Simulation::SIM3D,
       Dimensions::Space::SPECTRAL);
 
 // Memory resource, depends on backend
@@ -59,12 +60,12 @@ void Coordinator::processGraph(const std::string& graphStr,
    mMemRsr = std::make_shared<QuICC::Memory::Cpu::NewDelete>();
 #endif
 
-   // get meta from mspRes
-   const auto& jwRes = *mspRes->cpu()->dim(Dimensions::Transform::TRA1D);
+   // get meta from spRes
+   const auto& jwRes = *spRes->cpu()->dim(Dimensions::Transform::TRA1D);
    auto metaJW = details::getMeta(jwRes, L, mMemRsr);
-   const auto& alRes = *mspRes->cpu()->dim(Dimensions::Transform::TRA2D);
+   const auto& alRes = *spRes->cpu()->dim(Dimensions::Transform::TRA2D);
    auto metaAL = details::getMeta(alRes, M, mMemRsr);
-   const auto& ftRes = *mspRes->cpu()->dim(Dimensions::Transform::TRA3D);
+   const auto& ftRes = *spRes->cpu()->dim(Dimensions::Transform::TRA3D);
    auto metaFT = details::getMeta(ftRes, Nr, mMemRsr);
 
    constexpr std::uint32_t dim = 3;
