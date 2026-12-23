@@ -66,7 +66,7 @@ protected:
     * @param scalar  Scalar field values
     */
    template <typename T>
-   void writeSpectralScalar(const std::string& name,
+   void writeSpectralScalar(const std::string& name, const std::size_t schemeId,
       const typename Framework::Selector::ScalarField<T>& scalar);
 
    /**
@@ -76,7 +76,7 @@ protected:
     * @param vector  Vector of components
     */
    template <typename T>
-   void writeSpectralVector(const std::string& name,
+   void writeSpectralVector(const std::string& name, const std::size_t schemeId,
       const std::map<FieldComponents::Spectral::Id,
          typename Framework::Selector::ScalarField<T>>& vector);
 
@@ -87,7 +87,7 @@ private:
 typedef std::shared_ptr<StateFileWriter> SharedStateFileWriter;
 
 template <typename T>
-void StateFileWriter::writeSpectralScalar(const std::string& name,
+void StateFileWriter::writeSpectralScalar(const std::string& name, const std::size_t schemeId,
    const typename Framework::Selector::ScalarField<T>& scalar)
 {
    // Create the scalar group
@@ -102,12 +102,12 @@ void StateFileWriter::writeSpectralScalar(const std::string& name,
    if (this->mIsRegular)
    {
       // Write the scalar values
-      this->writeRegularField(group, name, fieldInfo);
+      this->writeRegularField(group, name, schemeId, fieldInfo);
    }
    else
    {
       // Write the scalar values
-      this->writeIrregularField(group, name, fieldInfo);
+      this->writeIrregularField(group, name, schemeId, fieldInfo);
    }
 
    // close group
@@ -115,7 +115,7 @@ void StateFileWriter::writeSpectralScalar(const std::string& name,
 }
 
 template <typename T>
-void StateFileWriter::writeSpectralVector(const std::string& name,
+void StateFileWriter::writeSpectralVector(const std::string& name, const std::size_t schemeId,
    const std::map<FieldComponents::Spectral::Id,
       typename Framework::Selector::ScalarField<T>>& vector)
 {
@@ -136,7 +136,7 @@ void StateFileWriter::writeSpectralVector(const std::string& name,
 
          // Write vector component
          this->writeRegularField(group,
-            name + "_" + Tools::IdToHuman::toTag(it->first), fieldInfo);
+            name + "_" + Tools::IdToHuman::toTag(it->first), schemeId, fieldInfo);
       }
    }
    else
@@ -148,7 +148,7 @@ void StateFileWriter::writeSpectralVector(const std::string& name,
 
          // Write vector component
          this->writeIrregularField(group,
-            name + "_" + Tools::IdToHuman::toTag(it->first), fieldInfo);
+            name + "_" + Tools::IdToHuman::toTag(it->first), schemeId, fieldInfo);
       }
    }
 

@@ -67,8 +67,9 @@ namespace Equations {
           * @brief Set the unknown name and requirements
           *
           * @param name Name of the main output field
+          * @param schemeId ID of scheme for field
           */
-         void setIdentity(const std::size_t name);
+         void setIdentity(const std::size_t name, const std::size_t schemeId = 0);
 
          /**
           * @brief Set the physical space kernel
@@ -136,6 +137,11 @@ namespace Equations {
           * @brief Forward path ID
           */
          std::size_t mFwdPathId;
+
+         /**
+          * @brief Alternative scheme ID
+          */
+         std::size_t mSchemeId;
 
       private:
          /**

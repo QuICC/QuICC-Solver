@@ -14,6 +14,7 @@
 #include "QuICC/Io/Variable/Tags/VariableHdf5.hpp"
 #include "QuICC/Resolutions/Tools/IndexCounter.hpp"
 #include "QuICC/Tools/Formatter.hpp"
+#include "QuICC/SpatialScheme/ISpatialScheme.hpp"
 
 namespace QuICC {
 
@@ -29,18 +30,20 @@ IVariableHdf5Reader::IVariableHdf5Reader(std::string name, std::string ext,
     mSpaceId(id)
 {}
 
-const Resolution& IVariableHdf5Reader::res() const
+const Resolution& IVariableHdf5Reader::res(const std::size_t id) const
 {
-   return *this->mspRes;
+   return *this->mspRes.at(id);
 }
 
 void IVariableHdf5Reader::setResolution(SharedResolution spRes)
 {
+   std::size_t id = spRes->sim().ss().id();
+
    // Store resolution object
-   this->mspRes = spRes;
+   this->mspRes[id] = spRes;
 
    // This set collective IO operations
-   this->setCollIo();
+   this->setCollIo(id);
 }
 
 void IVariableHdf5Reader::expect(const std::size_t id, const bool isRequired)
@@ -60,7 +63,7 @@ bool IVariableHdf5Reader::isFull() const
       (this->mScalars.size() + this->mVectors.size() == this->mExpected.size());
 
    // Check that the resolution has been set
-   bool resStatus = static_cast<bool>(this->mspRes);
+   bool resStatus = (this->mspRes.size() > 0);
 
    return (sizeStatus && resStatus);
 }
@@ -74,11 +77,14 @@ void IVariableHdf5Reader::addScalar(const std::pair<std::size_t,
       this->mScalars.insert(scalar);
 
       // Resolution is not yet set extract from scalar
-      if (!this->mspRes)
-      {
-         std::visit([&](auto&& p) { this->setResolution(p->dom(0).spRes()); },
-            scalar.second);
-      }
+      std::visit([&](auto&& p)
+         {
+            std::size_t id = p->dom(0).spRes()->sim().ss().id();
+            if (this->mspRes.count(id) == 0)
+            {
+               this->setResolution(p->dom(0).spRes());
+            }
+         }, scalar.second);
    }
 }
 
@@ -91,11 +97,13 @@ void IVariableHdf5Reader::addVector(const std::pair<std::size_t,
       this->mVectors.insert(vector);
 
       // Resolution is not yet set extract from vector
-      if (!this->mspRes)
-      {
-         std::visit([&](auto&& p) { this->setResolution(p->dom(0).spRes()); },
-            vector.second);
-      }
+      std::visit([&](auto&& p) {
+         std::size_t id = p->dom(0).spRes()->sim().ss().id();
+         if (this->mspRes.count(id) == 0)
+         {
+            this->setResolution(p->dom(0).spRes());
+         }
+      }, vector.second);
    }
 }
 
@@ -109,9 +117,9 @@ IVariableHdf5Reader::vector_iterator_range IVariableHdf5Reader::vectorRange()
    return std::make_pair(this->mVectors.begin(), this->mVectors.end());
 }
 
-void IVariableHdf5Reader::setCollIo()
+void IVariableHdf5Reader::setCollIo(const std::size_t id)
 {
-   this->mCollIoRead = 0;
+   this->mCollIoRead[id] = 0;
 }
 
 bool IVariableHdf5Reader::isRequired(const std::size_t id)
@@ -121,51 +129,70 @@ bool IVariableHdf5Reader::isRequired(const std::size_t id)
 
 void IVariableHdf5Reader::setReadArguments()
 {
+   for(auto&& [id, spRes]: this->mspRes)
+   {
+      this->setReadArguments(id);
+   }
+}
+
+void IVariableHdf5Reader::setReadArguments(const std::size_t id)
+{
    // Get dimensions ordered by index access speed (fast -> slow)
    ArrayI oDims;
    if (this->mSpaceId == Dimensions::Space::SPECTRAL)
    {
-      oDims = this->res().counter().orderedDimensions(this->mSpaceId);
+      oDims = this->res(id).counter().orderedDimensions(this->mSpaceId);
    }
    else
    {
-      oDims = this->res().counter().orderedDimensions(this->mSpaceId);
+      oDims = this->res(id).counter().orderedDimensions(this->mSpaceId);
    }
 
    int nDims = oDims.size();
+   auto& regularDims = this->mRegularDims[id];
    for (int i = 0; i < nDims; ++i)
    {
       // Set the dimension size in reverse order for HDF5
-      this->mRegularDims.push_back(oDims(nDims - 1 - i));
+      regularDims.push_back(oDims(nDims - 1 - i));
    }
 
    // Compute offsets
+   auto& block = this->mBlock[id];
+   auto& fileOffsets = this->mFileOffsets[id];
+   auto& spFileRes = this->mspFileRes.at(id);
    if (this->mSpaceId == Dimensions::Space::SPECTRAL)
    {
-      this->res().counter().computeOffsets(this->mBlock, this->mFileOffsets,
-         this->mSpaceId, this->mspFileRes);
+      this->res(id).counter().computeOffsets(block, fileOffsets,
+         this->mSpaceId, spFileRes);
    }
    else
    {
-      this->res().counter().computeOffsets(this->mBlock, this->mFileOffsets,
-         this->mSpaceId, this->mspFileRes);
+      this->res(id).counter().computeOffsets(block, fileOffsets,
+         this->mSpaceId, spFileRes);
    }
 
    // Get the "global" local minimum for MPI code
-   this->mCollIoRead = this->mFileOffsets.size();
+   auto& collIoRead = this->mCollIoRead[id];
+   collIoRead = fileOffsets.size();
 #ifdef QUICC_MPI
-   MPI_Allreduce(MPI_IN_PLACE, &this->mCollIoRead, 1, MPI_INT, MPI_MIN,
+   MPI_Allreduce(MPI_IN_PLACE, &collIoRead, 1, MPI_INT, MPI_MIN,
       MPI_COMM_WORLD);
 #endif // QUICC_MPI
 }
 
-SharedSimulationResolution IVariableHdf5Reader::getFileTruncation() const
+SharedSimulationResolution IVariableHdf5Reader::getFileTruncation(const std::string tag) const
 {
    std::ostringstream oss;
 
    // Open the truncation parameters group
-   hid_t base = H5Gopen(this->file(), Tags::VariableHdf5::TRUNCATION.c_str(),
+   hid_t base = H5Gopen(this->file(), (Tags::VariableHdf5::TRUNCATION + "-" + tag).c_str(),
       H5P_DEFAULT);
+   // Backward compatibility with old files
+   if(base == H5I_INVALID_HID && this->mspRes.size() == 1)
+   {
+      base = H5Gopen(this->file(), Tags::VariableHdf5::TRUNCATION.c_str(),
+         H5P_DEFAULT);
+   }
 
    // Open the spectral truncation subgroup
    hid_t subGroup =
@@ -295,43 +322,53 @@ void IVariableHdf5Reader::getParameters(
 
 void IVariableHdf5Reader::readTruncation()
 {
-   this->mspFileRes = this->getFileTruncation();
+   for(auto&& [id, spRes]: this->mspRes)
+   {
+      auto tag = spRes->sim().ss().tag();
+      this->mspFileRes[id] = this->getFileTruncation(tag);
+   }
 }
 
 void IVariableHdf5Reader::checkTruncation()
 {
    std::ostringstream oss;
 
-   for (int i = 0; i < this->res().cpu()->nDim(); i++)
+   for(auto&& [id, spRes]: this->mspRes)
    {
-      if (this->res().sim().dim(static_cast<Dimensions::Simulation::Id>(i),
-             this->mSpaceId) !=
-          this->mspFileRes->dim(static_cast<Dimensions::Simulation::Id>(i),
-             this->mSpaceId))
+      auto&& memRes = this->res(id);
+      auto&& fileRes = this->mspFileRes.at(id);
+      auto&& tag = memRes.sim().ss().tag();
+      for (int i = 0; i < this->res(id).cpu()->nDim(); i++)
       {
-         oss << "Dimension " << i + 1 << " doesn't fit";
-         Tools::Formatter::printLine(std::cout, '-');
-         Tools::Formatter::printCentered(std::cout, oss.str(), '*');
+         if (memRes.sim().dim(static_cast<Dimensions::Simulation::Id>(i),
+                  this->mSpaceId) !=
+               fileRes->dim(static_cast<Dimensions::Simulation::Id>(i),
+                  this->mSpaceId))
+         {
+            oss << tag << ": Dimension " << i + 1 << " doesn't fit";
+            Tools::Formatter::printLine(std::cout, '-');
+            Tools::Formatter::printCentered(std::cout, oss.str(), '*');
 
-         if (this->res().sim().dim(static_cast<Dimensions::Simulation::Id>(i),
-                this->mSpaceId) >
-             this->mspFileRes->dim(static_cast<Dimensions::Simulation::Id>(i),
-                this->mSpaceId))
-         {
-            Tools::Formatter::printCentered(std::cout,
-               " ---> Zeros have been added!", ' ');
+            if (memRes.sim().dim(static_cast<Dimensions::Simulation::Id>(i),
+                     this->mSpaceId) >
+                  fileRes->dim(static_cast<Dimensions::Simulation::Id>(i),
+                     this->mSpaceId))
+            {
+               Tools::Formatter::printCentered(std::cout,
+                     " ---> Zeros have been added!", ' ');
+            }
+            else
+            {
+               Tools::Formatter::printCentered(std::cout,
+                     "---> File data has been truncated!", ' ');
+            }
+            Tools::Formatter::printLine(std::cout, '-');
+            Tools::Formatter::printNewline(std::cout);
+            oss.str("");
          }
-         else
-         {
-            Tools::Formatter::printCentered(std::cout,
-               "---> File data has been truncated!", ' ');
-         }
-         Tools::Formatter::printLine(std::cout, '-');
-         Tools::Formatter::printNewline(std::cout);
-         oss.str("");
       }
+      Tools::Formatter::printNewline(std::cout);
    }
-   Tools::Formatter::printNewline(std::cout);
 }
 } // namespace Variable
 } // namespace Io

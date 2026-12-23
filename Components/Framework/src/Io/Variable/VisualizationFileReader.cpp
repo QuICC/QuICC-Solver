@@ -16,6 +16,7 @@
 #include "QuICC/PhysicalNames/Coordinator.hpp"
 #include "QuICC/ScalarFields/FieldTools.hpp"
 #include "QuICC/Tools/IdToHuman.hpp"
+#include "QuICC/SpatialScheme/ISpatialScheme.hpp"
 
 namespace QuICC {
 
@@ -57,8 +58,9 @@ void VisualizationFileReader::read()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->readPhysicalScalar(
-                  PhysicalNames::Coordinator::tag(sit->first),
+                  PhysicalNames::Coordinator::tag(sit->first), schemeId,
                   p->rDom(0).rPhys(), this->isRequired(sit->first));
             },
             sit->second);
@@ -71,8 +73,9 @@ void VisualizationFileReader::read()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->readPhysicalVector(
-                  PhysicalNames::Coordinator::tag(sit->first) + "_grad",
+                  PhysicalNames::Coordinator::tag(sit->first) + "_grad", schemeId,
                   p->rDom(0).rGrad().rComps(), this->isRequired(sit->first));
             },
             sit->second);
@@ -85,8 +88,9 @@ void VisualizationFileReader::read()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->readPhysicalTensor(
-                  PhysicalNames::Coordinator::tag(sit->first) + "_grad2",
+                  PhysicalNames::Coordinator::tag(sit->first) + "_grad2", schemeId,
                   p->rDom(0).rGrad2().rComps(), this->isRequired(sit->first));
             },
             sit->second);
@@ -108,8 +112,9 @@ void VisualizationFileReader::read()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->readPhysicalVector(
-                  PhysicalNames::Coordinator::tag(vit->first),
+                  PhysicalNames::Coordinator::tag(vit->first), schemeId,
                   p->rDom(0).rPhys().rComps(), this->isRequired(vit->first));
             },
             vit->second);
@@ -121,8 +126,9 @@ void VisualizationFileReader::read()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->readPhysicalVector(
-                  PhysicalNames::Coordinator::tag(vit->first) + "_curl",
+                  PhysicalNames::Coordinator::tag(vit->first) + "_curl", schemeId,
                   p->rDom(0).rCurl().rComps(), this->isRequired(vit->first));
             },
             vit->second);
@@ -144,7 +150,7 @@ void VisualizationFileReader::readSetup()
 
 void VisualizationFileReader::readMesh() {}
 
-void VisualizationFileReader::readPhysicalScalar(const std::string& name,
+void VisualizationFileReader::readPhysicalScalar(const std::string& name, const std::size_t schemeId,
    Framework::Selector::PhysicalScalarField& rScalar, const bool isRequired)
 {
    // Open the scalar group
@@ -157,13 +163,13 @@ void VisualizationFileReader::readPhysicalScalar(const std::string& name,
          Framework::Selector::PhysicalScalarField::PointType*>>
          fieldInfo = Datatypes::FieldTools::createInfo(rScalar);
 
-      this->readRegularField(group, name, fieldInfo);
+      this->readRegularField(group, name ,schemeId, fieldInfo);
 
       // close group
       H5Gclose(group);
 
       // Adapt data if necessary
-      this->adaptData(rScalar);
+      this->adaptData(schemeId, rScalar);
    }
    else if (isRequired)
    {
@@ -171,7 +177,7 @@ void VisualizationFileReader::readPhysicalScalar(const std::string& name,
    }
 }
 
-void VisualizationFileReader::readPhysicalVector(const std::string& name,
+void VisualizationFileReader::readPhysicalVector(const std::string& name, const std::size_t schemeId,
    std::map<FieldComponents::Physical::Id,
       Framework::Selector::PhysicalScalarField>& rVector,
    const bool isRequired)
@@ -194,10 +200,10 @@ void VisualizationFileReader::readPhysicalVector(const std::string& name,
 
          // Read component from file
          this->readRegularField(group,
-            name + "_" + Tools::IdToHuman::toTag(it->first), fieldInfo);
+            name + "_" + Tools::IdToHuman::toTag(it->first), schemeId, fieldInfo);
 
          // Adapt data if necessary
-         this->adaptData(it->second);
+         this->adaptData(schemeId, it->second);
       }
 
       // close group
@@ -210,7 +216,7 @@ void VisualizationFileReader::readPhysicalVector(const std::string& name,
 }
 
 void VisualizationFileReader::readPhysicalComponent(const std::string& name,
-   FieldComponents::Physical::Id id,
+   FieldComponents::Physical::Id id, const std::size_t schemeId,
    Framework::Selector::PhysicalScalarField& rComp, const bool isRequired)
 {
    // Open the vector field group
@@ -224,14 +230,14 @@ void VisualizationFileReader::readPhysicalComponent(const std::string& name,
          fieldInfo = Datatypes::FieldTools::createInfo(rComp);
 
       // Read the field component
-      this->readRegularField(group, name + "_" + Tools::IdToHuman::toTag(id),
+      this->readRegularField(group, name + "_" + Tools::IdToHuman::toTag(id), schemeId,
          fieldInfo);
 
       // close group
       H5Gclose(group);
 
       // Adapt data if necessary
-      this->adaptData(rComp);
+      this->adaptData(schemeId, rComp);
    }
    else if (isRequired)
    {
@@ -239,14 +245,14 @@ void VisualizationFileReader::readPhysicalComponent(const std::string& name,
    }
 }
 
-void VisualizationFileReader::readPhysicalTensor(const std::string&,
+void VisualizationFileReader::readPhysicalTensor(const std::string&, const std::size_t schemeId,
    std::map<
       std::pair<FieldComponents::Physical::Id, FieldComponents::Physical::Id>,
       Framework::Selector::PhysicalScalarField>&,
    const bool)
 {}
 
-void VisualizationFileReader::adaptData(
+void VisualizationFileReader::adaptData(const std::size_t schemeId,
    Framework::Selector::PhysicalScalarField&)
 {}
 

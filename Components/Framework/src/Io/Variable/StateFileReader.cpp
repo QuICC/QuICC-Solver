@@ -63,8 +63,9 @@ void StateFileReader::read()
       std::visit(
          [&](auto&& p)
          {
+            std::size_t schemeId = p->dom(0).res().sim().ss().id();
             this->readSpectralScalar(
-               PhysicalNames::Coordinator::tag(sit->first),
+               PhysicalNames::Coordinator::tag(sit->first), schemeId,
                p->rDom(0).rPerturbation(), this->isRequired(sit->first));
          },
          sit->second);
@@ -84,8 +85,9 @@ void StateFileReader::read()
       std::visit(
          [&](auto&& p)
          {
+            std::size_t schemeId = p->dom(0).res().sim().ss().id();
             this->readSpectralVector(
-               PhysicalNames::Coordinator::tag(vit->first),
+               PhysicalNames::Coordinator::tag(vit->first), schemeId,
                p->rDom(0).rPerturbation().rComps(),
                this->isRequired(vit->first));
          },

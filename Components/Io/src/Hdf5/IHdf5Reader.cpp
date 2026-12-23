@@ -19,7 +19,7 @@ namespace Io {
 namespace Hdf5 {
 
    IHdf5Reader::IHdf5Reader(std::string name, std::string ext, std::string header, std::string type, std::string version)
-      : Hdf5File(name, ext, header, type, version), mCollIoRead(0)
+      : Hdf5File(name, ext, header, type, version)
    {
    }
 

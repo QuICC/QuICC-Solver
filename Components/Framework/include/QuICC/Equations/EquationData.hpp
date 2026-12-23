@@ -245,6 +245,7 @@ namespace Equations {
             FWD_IS_CUSTOM = 0,
             FWD_IS_FIELD = 1,
             FWD_IS_NONLINEAR = 2,
+            FWD_IS_NOTHING = 3
          };
 
          /**

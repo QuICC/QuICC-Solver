@@ -10,6 +10,7 @@
 //
 #include <string>
 #include <vector>
+#include <map>
 #include <hdf5.h>
 
 // Project includes
@@ -109,12 +110,12 @@ namespace Hdf5 {
          /**
           * @brief Size of the dimensions (HDF5 cols)
           */
-         std::vector<hsize_t>  mRegularDims;
+         std::map<std::size_t,std::vector<hsize_t>>  mRegularDims;
 
          /**
           * @brief vector of offsets
           */
-         std::vector< std::vector<hsize_t> > mFileOffsets;
+         std::map<std::size_t,std::vector< std::vector<hsize_t>>> mFileOffsets;
 
          /**
           * @brief Get the dataset property list

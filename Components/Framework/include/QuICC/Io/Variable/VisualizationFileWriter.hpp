@@ -58,7 +58,7 @@ protected:
     * @param name    Name of the field
     * @param scalar  Scalar field values
     */
-   void writePhysicalScalar(const std::string& name,
+   void writePhysicalScalar(const std::string& name, const std::size_t schemeId,
       const Framework::Selector::PhysicalScalarField& scalar);
 
    /**
@@ -67,7 +67,7 @@ protected:
     * @param name    Name of the field
     * @param vector  Vector of components
     */
-   void writePhysicalVector(const std::string& name,
+   void writePhysicalVector(const std::string& name, const std::size_t schemeId,
       const std::map<FieldComponents::Physical::Id,
          Framework::Selector::PhysicalScalarField>& vector,
       const std::string& joint = "_");
@@ -78,7 +78,7 @@ protected:
     * @param name    Name of the field
     * @param tensor  Vector of components
     */
-   void writePhysicalTensor(const std::string& name,
+   void writePhysicalTensor(const std::string& name, const std::size_t schemeId,
       const std::map<std::pair<FieldComponents::Physical::Id,
                         FieldComponents::Physical::Id>,
          Framework::Selector::PhysicalScalarField>& tensor,

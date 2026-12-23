@@ -149,9 +149,14 @@ protected:
    typedef std::pair<vector_iterator, vector_iterator> vector_iterator_range;
 
    /**
+    * @brief Get mesh resolution
+    */
+   const Resolution& meshRes() const;
+
+   /**
     * @brief Get resolution
     */
-   const Resolution& res() const;
+   const Resolution& res(const std::size_t id) const;
 
    /**
     * @brief Write run information to file
@@ -161,12 +166,12 @@ protected:
    /**
     * @brief Set the size of the dataset
     */
-   void setDatasetSize();
+   void setDatasetSize(const std::size_t id);
 
    /**
     * @brief Set the offsets of the dataset
     */
-   void setDatasetOffsets();
+   void setDatasetOffsets(const std::size_t id);
 
    /**
     * @brief Write Git information to file
@@ -174,9 +179,14 @@ protected:
    void writeGit();
 
    /**
-    * @brief Write truncation information
+    * @brief Write all truncations information
     */
    void writeTruncation();
+
+   /**
+    * @brief Write truncation information
+    */
+   void writeTruncation(const std::size_t id);
 
    /**
     * @brief Write Physical parameters to file
@@ -237,7 +247,7 @@ private:
    /**
     * @brief Set the maximum number of IO operations
     */
-   void setCollIo();
+   void setCollIo(const std::size_t id);
 
    /**
     * @brief The dimension space the file is working on
@@ -254,7 +264,7 @@ private:
     *
     * @param spRes      Resolution information
     */
-   SharedResolution mspRes;
+   std::map<std::size_t,SharedResolution> mspRes;
 
    /**
     * @brief Storage for the scalars

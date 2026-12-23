@@ -80,6 +80,10 @@ namespace Equations {
                paths = spSteps->forwardNLScalar(this->nlComponents());
 
             }
+            else if(this->mForwardPathsType == FWD_IS_NOTHING)
+            {
+               // Nonlinear term does not come from physical space
+            }
             else
             {
                throw std::logic_error("Custom forward path selected but not defined");
@@ -99,6 +103,10 @@ namespace Equations {
             {
                paths = spSteps->forwardNLVector(this->nlComponents());
 
+            }
+            else if(this->mForwardPathsType == FWD_IS_NOTHING)
+            {
+               // Nonlinear term does not come from physical space
             }
             else
             {

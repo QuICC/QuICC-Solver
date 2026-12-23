@@ -74,9 +74,19 @@ void IVariableHdf5NWriter::updatePhysical(
    }
 }
 
-const Resolution& IVariableHdf5NWriter::res() const
+const Resolution& IVariableHdf5NWriter::meshRes() const
 {
-   return *this->mspRes;
+   if(this->mspRes.size() != 1)
+   {
+      throw std::logic_error("HDF5 file cannot yet handle multiple meshes");
+   }
+
+   return *(this->mspRes.begin()->second);
+}
+
+const Resolution& IVariableHdf5NWriter::res(const std::size_t id) const
+{
+   return *this->mspRes.at(id);
 }
 
 void IVariableHdf5NWriter::setMesh(const std::vector<Array>& mesh)
@@ -94,17 +104,19 @@ void IVariableHdf5NWriter::setSimTime(const MHDFloat time,
 
 void IVariableHdf5NWriter::setResolution(SharedResolution spRes)
 {
+   std::size_t id = spRes->sim().ss().id();
+
    // Store resolution object
-   this->mspRes = spRes;
+   this->mspRes[id] = spRes;
 
    // Set dataset dimensions
-   this->setDatasetSize();
+   this->setDatasetSize(id);
 
    // Set dataset offsets
-   this->setDatasetOffsets();
+   this->setDatasetOffsets(id);
 
    // This set collective IO operations
-   this->setCollIo();
+   this->setCollIo(id);
 }
 
 void IVariableHdf5NWriter::expect(const std::size_t id)
@@ -121,12 +133,13 @@ bool IVariableHdf5NWriter::isFull() const
                          this->mExpected.size());
 
    // Check that the resolution has been set
-   status = status && this->mspRes;
+   status = status && (this->mspRes.size() > 0);
 
-   if (this->mspRes && (this->mSpaceId == Dimensions::Space::PHYSICAL))
+   if ((this->mspRes.size() > 0) && (this->mSpaceId == Dimensions::Space::PHYSICAL))
    {
+      auto&& memRes = this->meshRes();
       status = status && (this->mMesh.size() ==
-                            static_cast<size_t>(this->res().cpu()->nDim()));
+                            static_cast<size_t>(memRes.cpu()->nDim()));
    }
 
    return status;
@@ -141,11 +154,14 @@ void IVariableHdf5NWriter::addScalar(const std::pair<std::size_t,
       this->mScalars.insert(scalar);
 
       // Resolution is not yet set extract from scalar
-      if (!this->mspRes)
-      {
-         std::visit([&](auto&& p) { this->setResolution(p->dom(0).spRes()); },
-            scalar.second);
-      }
+      std::visit([&](auto&& p)
+         { 
+            std::size_t id = p->dom(0).spRes()->sim().ss().id();
+            if (this->mspRes.count(id) == 0)
+            {
+               this->setResolution(p->dom(0).spRes());
+            }
+         }, scalar.second);
    }
 }
 
@@ -158,11 +174,14 @@ void IVariableHdf5NWriter::addVector(const std::pair<std::size_t,
       this->mVectors.insert(vector);
 
       // Resolution is not yet set extract from vector
-      if (!this->mspRes)
-      {
-         std::visit([&](auto&& p) { this->setResolution(p->dom(0).spRes()); },
-            vector.second);
-      }
+      std::visit([&](auto&& p)
+         { 
+            std::size_t id = p->dom(0).spRes()->sim().ss().id();
+            if (this->mspRes.count(id) == 0)
+            {
+               this->setResolution(p->dom(0).spRes());
+            }
+         }, vector.second);
    }
 }
 
@@ -176,45 +195,49 @@ IVariableHdf5NWriter::vector_iterator_range IVariableHdf5NWriter::vectorRange()
    return std::make_pair(this->mVectors.begin(), this->mVectors.end());
 }
 
-void IVariableHdf5NWriter::setDatasetSize()
+void IVariableHdf5NWriter::setDatasetSize(const std::size_t id)
 {
    // Get dimensions ordered by index access speed (fast -> slow)
    ArrayI oDims;
    if (this->mSpaceId == Dimensions::Space::SPECTRAL)
    {
-      oDims = this->res().counter().orderedDimensions(this->mSpaceId);
+      oDims = this->res(id).counter().orderedDimensions(this->mSpaceId);
    }
    else
    {
-      oDims = this->res().counter().orderedDimensions(this->mSpaceId);
+      oDims = this->res(id).counter().orderedDimensions(this->mSpaceId);
    }
 
    int nDims = oDims.size();
+   auto& regularDims = this->mRegularDims[id];
    for (int i = 0; i < nDims; ++i)
    {
       // Set the dimension size in reverse order for HDF5
-      this->mRegularDims.push_back(oDims(nDims - 1 - i));
+      regularDims.push_back(oDims(nDims - 1 - i));
    }
 }
 
-void IVariableHdf5NWriter::setDatasetOffsets()
+void IVariableHdf5NWriter::setDatasetOffsets(const std::size_t id)
 {
    // Compute the offsets
+   auto& block = this->mBlock[id];
+   auto& fileOffsets = this->mFileOffsets[id];
    if (this->mSpaceId == Dimensions::Space::SPECTRAL)
    {
-      this->res().counter().computeOffsets(this->mBlock, this->mFileOffsets,
+      this->res(id).counter().computeOffsets(block, fileOffsets,
          this->mSpaceId);
    }
    else
    {
-      this->res().counter().computeOffsets(this->mBlock, this->mFileOffsets,
+      this->res(id).counter().computeOffsets(block, fileOffsets,
          this->mSpaceId);
    }
 }
 
-void IVariableHdf5NWriter::setCollIo()
+void IVariableHdf5NWriter::setCollIo(const std::size_t id)
 {
-   this->mCollIoWrite = 0;
+   auto& collIoWrite = this->mCollIoWrite[id];
+   collIoWrite = 0;
 
    // Select transform dimension depending on dimension space
    Dimensions::Transform::Id transId;
@@ -226,27 +249,38 @@ void IVariableHdf5NWriter::setCollIo()
    else
    {
       transId = static_cast<Dimensions::Transform::Id>(
-         this->res().sim().ss().dimension() - 1);
+         this->res(id).sim().ss().dimension() - 1);
    }
 
    // Get the maximum number of slowest directions over all CPUs
-   for (int i = 0; i < this->res().nCpu(); ++i)
+   for (int i = 0; i < this->res(id).nCpu(); ++i)
    {
-      if (this->mCollIoWrite <
-          this->res().cpu(i)->dim(transId)->dim<Dimensions::Data::DAT3D>())
+      if (collIoWrite <
+          this->res(id).cpu(i)->dim(transId)->dim<Dimensions::Data::DAT3D>())
       {
-         this->mCollIoWrite =
-            this->res().cpu(i)->dim(transId)->dim<Dimensions::Data::DAT3D>();
+         collIoWrite =
+            this->res(id).cpu(i)->dim(transId)->dim<Dimensions::Data::DAT3D>();
       }
    }
 }
 
 void IVariableHdf5NWriter::writeTruncation()
 {
+   for(auto&& [id, spRes]: this->mspRes)
+   {
+      this->writeTruncation(id);
+   }
+}
+
+void IVariableHdf5NWriter::writeTruncation(const std::size_t id)
+{
    std::ostringstream oss;
 
+   auto&& memRes = this->res(id);
+   auto tag = memRes.sim().ss().tag();
+
    // Create the truncation parameters group
-   hid_t base = H5Gcreate(this->file(), Tags::VariableHdf5::TRUNCATION.c_str(),
+   hid_t base = H5Gcreate(this->file(), (Tags::VariableHdf5::TRUNCATION + "-" + tag).c_str(),
       H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
 
    // Create the spectral truncation subgroup
@@ -254,13 +288,13 @@ void IVariableHdf5NWriter::writeTruncation()
       H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
 
    // Write spectral resolution information
-   for (int i = 0; i < this->res().cpu()->nDim(); i++)
+   for (int i = 0; i < memRes.cpu()->nDim(); i++)
    {
       oss << Tags::VariableHdf5::TRUNCDIM << i + 1 << "D";
 
       // Write truncation value to file
       this->writeScalar(subGroup, oss.str(),
-         this->res().sim().dim(static_cast<Dimensions::Simulation::Id>(i),
+         memRes.sim().dim(static_cast<Dimensions::Simulation::Id>(i),
             Dimensions::Space::SPECTRAL) -
             1);
 
@@ -275,13 +309,13 @@ void IVariableHdf5NWriter::writeTruncation()
       H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
 
    // Write transform resolution information
-   for (int i = 0; i < this->res().cpu()->nDim(); i++)
+   for (int i = 0; i < memRes.cpu()->nDim(); i++)
    {
       oss << Tags::VariableHdf5::TRUNCDIM << i + 1 << "D";
 
       // Write truncation value to file
       this->writeScalar(subGroup, oss.str(),
-         this->res().sim().dim(static_cast<Dimensions::Simulation::Id>(i),
+         memRes.sim().dim(static_cast<Dimensions::Simulation::Id>(i),
             Dimensions::Space::TRANSFORM) -
             1);
 
@@ -296,13 +330,13 @@ void IVariableHdf5NWriter::writeTruncation()
       H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
 
    // Write physical resolution information
-   for (int i = 0; i < this->res().cpu()->nDim(); i++)
+   for (int i = 0; i < memRes.cpu()->nDim(); i++)
    {
       oss << Tags::VariableHdf5::TRUNCDIM << i + 1 << "D";
 
       // Write truncation value to file
       this->writeScalar(subGroup, oss.str(),
-         this->res().sim().dim(static_cast<Dimensions::Simulation::Id>(i),
+         memRes.sim().dim(static_cast<Dimensions::Simulation::Id>(i),
             Dimensions::Space::PHYSICAL) -
             1);
 

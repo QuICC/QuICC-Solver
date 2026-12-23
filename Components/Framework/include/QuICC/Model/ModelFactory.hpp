@@ -58,6 +58,7 @@ namespace QuICC {
       // Create simulation
       auto spSim = std::make_shared<Simulation>();
 
+      // Get all schemes
       auto spSchemes = TModel::template getSchemes<TModel>(model.SchemeFormulation(), GridPurpose::SIMULATION);
       std::apply(
             [&](auto&&... args)
@@ -112,13 +113,12 @@ namespace QuICC {
             }(), ...);
             }, spSchemes);
 
-
       model.configure(spScheme->features());
       spSim->updateConfig(model.backend().automaticParameters(cfg));
 
       spSim->initBase();
 
-      // Init resolultion
+      // Init resolutions
       std::apply(
             [&](auto&&... args)
             {

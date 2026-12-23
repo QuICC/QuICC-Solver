@@ -61,8 +61,9 @@ void VisualizationFileWriter::write()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->writePhysicalScalar(
-                  PhysicalNames::Coordinator::tag(sit->first),
+                  PhysicalNames::Coordinator::tag(sit->first), schemeId,
                   p->dom(0).phys());
             },
             sit->second);
@@ -74,8 +75,9 @@ void VisualizationFileWriter::write()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->writePhysicalVector(
-                  PhysicalNames::Coordinator::tag(sit->first) + "_grad",
+                  PhysicalNames::Coordinator::tag(sit->first) + "_grad", schemeId,
                   p->dom(0).grad().data());
             },
             sit->second);
@@ -87,8 +89,9 @@ void VisualizationFileWriter::write()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->writePhysicalTensor(
-                  PhysicalNames::Coordinator::tag(sit->first) + "_grad2",
+                  PhysicalNames::Coordinator::tag(sit->first) + "_grad2", schemeId,
                   p->dom(0).grad2().data());
             },
             sit->second);
@@ -106,8 +109,9 @@ void VisualizationFileWriter::write()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->writePhysicalVector(
-                  PhysicalNames::Coordinator::tag(vit->first),
+                  PhysicalNames::Coordinator::tag(vit->first), schemeId,
                   p->dom(0).phys().data());
             },
             vit->second);
@@ -116,25 +120,27 @@ void VisualizationFileWriter::write()
       if (std::visit([&](auto&& p) -> bool { return (p->dom(0).hasGrad()); },
              vit->second))
       {
-         std::vector<FieldComponents::Spectral::Id> fId;
-         fId.push_back(this->res().sim().ss().spectral().ONE());
-         fId.push_back(this->res().sim().ss().spectral().TWO());
-         fId.push_back(this->res().sim().ss().spectral().THREE());
-         for (unsigned int i = 0; i < fId.size(); i++)
-         {
-            if (fId.at(i) != FieldComponents::Spectral::NOTUSED)
+         std::visit(
+            [&](auto&& p)
             {
-               std::visit(
-                  [&](auto&& p)
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
+               auto&& memRes = this->res(schemeId);
+               std::vector<FieldComponents::Spectral::Id> fId;
+               fId.push_back(memRes.sim().ss().spectral().ONE());
+               fId.push_back(memRes.sim().ss().spectral().TWO());
+               fId.push_back(memRes.sim().ss().spectral().THREE());
+               for (unsigned int i = 0; i < fId.size(); i++)
+               {
+                  if (fId.at(i) != FieldComponents::Spectral::NOTUSED)
                   {
-                     this->writePhysicalVector(
-                        PhysicalNames::Coordinator::tag(vit->first) + "_" +
-                           Tools::IdToHuman::toTag(fId.at(i)) + "_grad",
-                        p->dom(0).grad(fId.at(i)).data());
-                  },
-                  vit->second);
-            }
-         }
+                           this->writePhysicalVector(
+                              PhysicalNames::Coordinator::tag(vit->first) + "_" +
+                                 Tools::IdToHuman::toTag(fId.at(i)) + "_grad", schemeId,
+                              p->dom(0).grad(fId.at(i)).data());
+                  }
+               }
+            },
+            vit->second);
       }
 
       if (std::visit([&](auto&& p) -> bool { return (p->dom(0).hasCurl()); },
@@ -143,8 +149,9 @@ void VisualizationFileWriter::write()
          std::visit(
             [&](auto&& p)
             {
+               std::size_t schemeId = p->dom(0).res().sim().ss().id();
                this->writePhysicalVector(
-                  PhysicalNames::Coordinator::tag(vit->first) + "_curl",
+                  PhysicalNames::Coordinator::tag(vit->first) + "_curl", schemeId,
                   p->dom(0).curl().data());
             },
             vit->second);
@@ -157,14 +164,16 @@ void VisualizationFileWriter::write()
 
 void VisualizationFileWriter::writeMesh()
 {
+   auto&& memRes = this->meshRes();
+
    // Create the Physical parameters group
    hid_t group = H5Gcreate(this->file(), Tags::VisualizationFile::MESH.c_str(),
       H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
    std::vector<FieldComponents::Physical::Id> gridId;
-   gridId.push_back(this->res().sim().ss().physical().ONE());
-   gridId.push_back(this->res().sim().ss().physical().TWO());
-   gridId.push_back(this->res().sim().ss().physical().THREE());
-   for (int i = 0; i < this->res().cpu()->nDim(); i++)
+   gridId.push_back(memRes.sim().ss().physical().ONE());
+   gridId.push_back(memRes.sim().ss().physical().TWO());
+   gridId.push_back(memRes.sim().ss().physical().THREE());
+   for (int i = 0; i < memRes.cpu()->nDim(); i++)
    {
       if (gridId.at(i) != FieldComponents::Physical::NOTUSED)
       {
@@ -179,7 +188,7 @@ void VisualizationFileWriter::writeMesh()
    H5Gclose(group);
 }
 
-void VisualizationFileWriter::writePhysicalScalar(const std::string& name,
+void VisualizationFileWriter::writePhysicalScalar(const std::string& name, const std::size_t schemeId,
    const Framework::Selector::PhysicalScalarField& scalar)
 {
    // Create the scalar group
@@ -192,13 +201,13 @@ void VisualizationFileWriter::writePhysicalScalar(const std::string& name,
       fieldInfo = Datatypes::FieldTools::createInfo(scalar);
 
    // Write the scalar field
-   this->writeRegularField(group, name, fieldInfo);
+   this->writeRegularField(group, name, schemeId, fieldInfo);
 
    // close group
    H5Gclose(group);
 }
 
-void VisualizationFileWriter::writePhysicalVector(const std::string& name,
+void VisualizationFileWriter::writePhysicalVector(const std::string& name, const std::size_t schemeId,
    const std::map<FieldComponents::Physical::Id,
       Framework::Selector::PhysicalScalarField>& vector,
    const std::string& joint)
@@ -221,14 +230,14 @@ void VisualizationFileWriter::writePhysicalVector(const std::string& name,
 
       // Write the vector field
       this->writeRegularField(group,
-         name + joint + Tools::IdToHuman::toTag(it->first), fieldInfo);
+         name + joint + Tools::IdToHuman::toTag(it->first), schemeId, fieldInfo);
    }
 
    // close group
    H5Gclose(group);
 }
 
-void VisualizationFileWriter::writePhysicalTensor(const std::string& name,
+void VisualizationFileWriter::writePhysicalTensor(const std::string& name, const std::size_t schemeId,
    const std::map<
       std::pair<FieldComponents::Physical::Id, FieldComponents::Physical::Id>,
       Framework::Selector::PhysicalScalarField>& tensor,
@@ -254,7 +263,7 @@ void VisualizationFileWriter::writePhysicalTensor(const std::string& name,
       // Write the tensor field
       this->writeRegularField(group,
          name + joint + Tools::IdToHuman::toTag(it->first.first) +
-            Tools::IdToHuman::toTag(it->first.second),
+            Tools::IdToHuman::toTag(it->first.second), schemeId,
          fieldInfo);
    }
 

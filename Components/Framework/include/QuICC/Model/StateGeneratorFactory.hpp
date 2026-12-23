@@ -54,9 +54,23 @@ namespace QuICC {
       // Create simulation
       auto spGen = std::make_shared<StateGenerator>();
 
-      // Set and tune spatial scheme
-      auto spScheme = std::make_shared<typename TModel::SchemeType>(model.SchemeFormulation(), GridPurpose::SIMULATION);
-      model.tuneScheme(spScheme);
+      // Get all schemes
+      auto spSchemes = TModel::template getSchemes<TModel>(model.SchemeFormulation(), GridPurpose::SIMULATION);
+      std::apply(
+            [&](auto&&... args)
+            {
+            (
+            [&]
+            {
+            if(args)
+            {
+               if constexpr(!std::is_same_v<typename std::remove_reference_t<decltype(args)>::element_type, void>)
+               {
+                  model.tuneScheme(args);
+               }
+            }
+            }(), ...);
+            }, spSchemes);
 
       // Create list of field ID strings for boundary conditions
       std::vector<std::string> bcNames = model.backend().fieldNames();
@@ -67,6 +81,9 @@ namespace QuICC {
       // Get model configuration tags
       auto modelCfg = model.configTags();
 
+      // First scheme is main scheme
+      auto spScheme = std::get<0>(spSchemes);
+
       // Add configuration file and parameters
       spGen->setConfiguration(spScheme->dimension(), spScheme->tag(), model.backend().isPeriodicBox(), bcNames, ndNames, modelCfg);
 
@@ -74,14 +91,35 @@ namespace QuICC {
       std::map<std::string,MHDFloat> cfg;
       std::set<SpatialScheme::Feature> features;
       spGen->getConfig(cfg, features, model.version());
-      spScheme->enable(features);
+
+      // Enable features in schemes
+      std::apply(
+            [&](auto&&... args)
+            {
+            (
+            [&]
+            {
+            if(args)
+            {
+               if constexpr(!std::is_same_v<typename std::remove_reference_t<decltype(args)>::element_type, void>)
+               {
+                  args->enable(features);
+               }
+            }
+            }(), ...);
+            }, spSchemes);
+
       model.configure(spScheme->features());
       spGen->updateConfig(model.backend().automaticParameters(cfg));
 
       spGen->initBase();
 
-      // Initialise resolution
-      spGen->initResolution(spScheme);
+      // Init resolutions
+      std::apply(
+            [&](auto&&... args)
+            {
+               spGen->initResolution(args...);
+            }, spSchemes);
 
       // Add initial state generation equations
       model.addStates(spGen);

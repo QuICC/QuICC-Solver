@@ -25,7 +25,7 @@ namespace QuICC {
 namespace Equations {
 
    SphereExactScalarState::SphereExactScalarState(SharedEquationParameters spEqParams, SpatialScheme::SharedCISpatialScheme spScheme, std::shared_ptr<Model::IModelBackend> spBackend)
-      : IScalarEquation(spEqParams,spScheme,spBackend), mBwdPathId(Transform::Path::Scalar::id()), mFwdPathId(Transform::Path::Scalar::id())
+      : IScalarEquation(spEqParams,spScheme,spBackend), mBwdPathId(Transform::Path::Scalar::id()), mFwdPathId(Transform::Path::Scalar::id()), mSchemeId(0)
    {
    }
 
@@ -39,10 +39,12 @@ namespace Equations {
       this->mFwdPathId = pathId;
    }
 
-   void SphereExactScalarState::setIdentity(const std::size_t name)
+   void SphereExactScalarState::setIdentity(const std::size_t name, const std::size_t schemeId)
    {
       // Set the name
       this->setName(name);
+
+      this->mSchemeId = schemeId;
 
       // Set the variable requirements
       this->setRequirements();
@@ -143,7 +145,14 @@ namespace Equations {
       // Add unknown to requirements: is scalar?
       auto& req = this->mRequirements.addField(this->name(), FieldRequirement(true, ss.spectral(), ss.physical()));
       req.enableSpectral();
-      req.enablePhysical();
+      if(this->mSchemeId != 0)
+      {
+         req.updateSchemeId(this->mSchemeId);
+      }
+      else
+      {
+         req.enablePhysical();
+      }
    }
 
    std::vector<Transform::TransformPath> SphereExactScalarState::backwardPaths()

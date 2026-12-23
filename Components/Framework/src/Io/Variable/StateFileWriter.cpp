@@ -16,6 +16,7 @@
 #include "QuICC/PhysicalNames/Coordinator.hpp"
 #include "QuICC/ScalarFields/FieldTools.hpp"
 #include "QuICC/Tools/IdToHuman.hpp"
+#include "QuICC/SpatialScheme/ISpatialScheme.hpp"
 
 namespace QuICC {
 
@@ -67,8 +68,9 @@ void StateFileWriter::write()
       std::visit(
          [&](auto&& p)
          {
+            std::size_t schemeId = p->dom(0).res().sim().ss().id();
             this->writeSpectralScalar(
-               PhysicalNames::Coordinator::tag(sit->first),
+               PhysicalNames::Coordinator::tag(sit->first), schemeId,
                p->dom(0).perturbation());
          },
          sit->second);
@@ -84,8 +86,9 @@ void StateFileWriter::write()
       std::visit(
          [&](auto&& p)
          {
+            std::size_t schemeId = p->dom(0).res().sim().ss().id();
             this->writeSpectralVector(
-               PhysicalNames::Coordinator::tag(vit->first),
+               PhysicalNames::Coordinator::tag(vit->first), schemeId,
                p->dom(0).perturbation().data());
          },
          vit->second);

@@ -95,7 +95,7 @@ protected:
     * @param isRequired field is required
     */
    template <typename T>
-   void readSpectralScalar(const std::string& name,
+   void readSpectralScalar(const std::string& name, const std::size_t schemeId,
       typename Framework::Selector::ScalarField<T>& rScalar,
       const bool isRequired);
 
@@ -107,7 +107,7 @@ protected:
     * @param isRequired field is required
     */
    template <typename T>
-   void readSpectralVector(const std::string& name,
+   void readSpectralVector(const std::string& name, const std::size_t schemeId,
       std::map<FieldComponents::Spectral::Id,
          typename Framework::Selector::ScalarField<T>>& rVector,
       const bool isRequired);
@@ -122,7 +122,7 @@ protected:
     */
    template <typename T>
    void readSpectralComponent(const std::string& name,
-      FieldComponents::Spectral::Id id,
+      FieldComponents::Spectral::Id id, const std::size_t schemeId,
       typename Framework::Selector::ScalarField<T>& rComp,
       const bool isRequired);
 
@@ -132,7 +132,7 @@ protected:
     * @param rField   Storage for field
     */
    template <typename T>
-   void adaptData(typename Framework::Selector::ScalarField<T>& rComp);
+   void adaptData(const std::size_t schemeId, typename Framework::Selector::ScalarField<T>& rComp);
 
 private:
 };
@@ -148,7 +148,7 @@ inline MHDFloat StateFileReader::timestep() const
 }
 
 template <typename T>
-void StateFileReader::readSpectralScalar(const std::string& name,
+void StateFileReader::readSpectralScalar(const std::string& name, const std::size_t schemeId,
    typename Framework::Selector::ScalarField<T>& rScalar, const bool isRequired)
 {
    // Open the scalar group
@@ -164,18 +164,18 @@ void StateFileReader::readSpectralScalar(const std::string& name,
       // Check for data regularity
       if (this->mIsRegular)
       {
-         this->readRegularField(group, name, fieldInfo);
+         this->readRegularField(group, name, schemeId, fieldInfo);
       }
       else
       {
-         this->readIrregularField(group, name, fieldInfo);
+         this->readIrregularField(group, name, schemeId, fieldInfo);
       }
 
       // close group
       H5Gclose(group);
 
       // Adapt data if necessary
-      //   this->adaptData(rScalar);
+      //   this->adaptData(schemeId, rScalar);
    }
    else if (isRequired)
    {
@@ -184,7 +184,7 @@ void StateFileReader::readSpectralScalar(const std::string& name,
 }
 
 template <typename T>
-void StateFileReader::readSpectralVector(const std::string& name,
+void StateFileReader::readSpectralVector(const std::string& name, const std::size_t schemeId,
    std::map<FieldComponents::Spectral::Id,
       typename Framework::Selector::ScalarField<T>>& rVector,
    const bool isRequired)
@@ -209,10 +209,10 @@ void StateFileReader::readSpectralVector(const std::string& name,
 
             // Read component from file
             this->readRegularField(group,
-               name + "_" + Tools::IdToHuman::toTag(it->first), fieldInfo);
+               name + "_" + Tools::IdToHuman::toTag(it->first), schemeId, fieldInfo);
 
             // Adapt data if necessary
-            this->adaptData(it->second);
+            this->adaptData(schemeId, it->second);
          }
       }
       else
@@ -224,10 +224,10 @@ void StateFileReader::readSpectralVector(const std::string& name,
 
             // Read component from file
             this->readIrregularField(group,
-               name + "_" + Tools::IdToHuman::toTag(it->first), fieldInfo);
+               name + "_" + Tools::IdToHuman::toTag(it->first), schemeId, fieldInfo);
 
             // Adapt data if necessary
-            this->adaptData(it->second);
+            this->adaptData(schemeId, it->second);
          }
       }
 
@@ -242,7 +242,7 @@ void StateFileReader::readSpectralVector(const std::string& name,
 
 template <typename T>
 void StateFileReader::readSpectralComponent(const std::string& name,
-   FieldComponents::Spectral::Id id,
+   FieldComponents::Spectral::Id id, const std::size_t schemeId,
    typename Framework::Selector::ScalarField<T>& rComp, const bool isRequired)
 {
    // Open the vector field group
@@ -259,14 +259,14 @@ void StateFileReader::readSpectralComponent(const std::string& name,
       if (this->mIsRegular)
       {
          // Read the field component
-         this->readRegularField(group, name + "_" + Tools::IdToHuman::toTag(id),
+         this->readRegularField(group, name + "_" + Tools::IdToHuman::toTag(id), schemeId,
             fieldInfo);
       }
       else
       {
          // Read the field component
          this->readIrregularField(group,
-            name + "_" + Tools::IdToHuman::toTag(id), fieldInfo);
+            name + "_" + Tools::IdToHuman::toTag(id), schemeId, fieldInfo);
       }
 
       // close group
@@ -282,23 +282,24 @@ void StateFileReader::readSpectralComponent(const std::string& name,
 }
 
 template <typename T>
-void StateFileReader::adaptData(
+void StateFileReader::adaptData(const std::size_t schemeId, 
    typename Framework::Selector::ScalarField<T>& rField)
 {
-   if (this->res().sim().ss().has(SpatialScheme::Feature::FourierIndex23))
+   auto&& memRes = this->res(schemeId);
+   if (memRes.sim().ss().has(SpatialScheme::Feature::FourierIndex23))
    {
       const auto& tRes =
-         *this->res().cpu()->dim(Dimensions::Transform::SPECTRAL);
+         *memRes.cpu()->dim(Dimensions::Transform::SPECTRAL);
       for (int k = 0; k < tRes.dim<Dimensions::Data::DAT3D>(); k++)
       {
          if (tRes.idx<Dimensions::Data::DAT2D>(0, k) == 0 &&
              tRes.idx<Dimensions::Data::DAT3D>(k) >
-                this->res().sim().dim(Dimensions::Simulation::SIM2D,
+                memRes.sim().dim(Dimensions::Simulation::SIM2D,
                    Dimensions::Space::SPECTRAL) /
                    2)
          {
             rField.setProfile(
-               Eigen::Matrix<T, Eigen::Dynamic, 1>::Zero(this->res().sim().dim(
+               Eigen::Matrix<T, Eigen::Dynamic, 1>::Zero(memRes.sim().dim(
                   Dimensions::Simulation::SIM1D, Dimensions::Space::SPECTRAL)),
                0, k);
          }

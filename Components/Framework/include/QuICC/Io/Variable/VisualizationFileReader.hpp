@@ -65,7 +65,7 @@ protected:
     * @param rScalar    Storage for the scalar field
     * @param isRequired Field is required
     */
-   void readPhysicalScalar(const std::string& name,
+   void readPhysicalScalar(const std::string& name, const std::size_t schemeId,
       Framework::Selector::PhysicalScalarField& rScalar, const bool isRequired);
 
    /**
@@ -75,7 +75,7 @@ protected:
     * @param rVector    Storage for the vector field
     * @param isRequired Field is required
     */
-   void readPhysicalVector(const std::string& name,
+   void readPhysicalVector(const std::string& name, const std::size_t schemeId,
       std::map<FieldComponents::Physical::Id,
          Framework::Selector::PhysicalScalarField>& rVector,
       const bool isRequired);
@@ -89,7 +89,7 @@ protected:
     * @param isRequired field is required
     */
    void readPhysicalComponent(const std::string& name,
-      FieldComponents::Physical::Id id,
+      FieldComponents::Physical::Id id, const std::size_t schemeId,
       Framework::Selector::PhysicalScalarField& rComp, const bool isRequired);
 
    /**
@@ -99,7 +99,7 @@ protected:
     * @param rTensor    Storage for the tensor field
     * @param isRequired Field is required
     */
-   void readPhysicalTensor(const std::string& name,
+   void readPhysicalTensor(const std::string& name, const std::size_t schemeId,
       std::map<std::pair<FieldComponents::Physical::Id,
                   FieldComponents::Physical::Id>,
          Framework::Selector::PhysicalScalarField>& rTensor,
@@ -110,7 +110,7 @@ protected:
     *
     * @param rField   Storage for field
     */
-   void adaptData(Framework::Selector::PhysicalScalarField& rComp);
+   void adaptData(const std::size_t schemeId, Framework::Selector::PhysicalScalarField& rComp);
 
 private:
 };

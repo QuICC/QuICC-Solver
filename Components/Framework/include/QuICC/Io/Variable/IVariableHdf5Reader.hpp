@@ -83,11 +83,6 @@ public:
    virtual void read() = 0;
 
    /**
-    * @brief Get file truncation information
-    */
-   SharedSimulationResolution getFileTruncation() const;
-
-   /**
     * @brief Read truncation information
     */
    void readTruncation();
@@ -115,14 +110,24 @@ protected:
    typedef std::pair<vector_iterator, vector_iterator> vector_iterator_range;
 
    /**
+    * @brief Get file truncation information
+    */
+   SharedSimulationResolution getFileTruncation(const std::string tag) const;
+
+   /**
     * @brief Get resolution
     */
-   const Resolution& res() const;
+   const Resolution& res(const std::size_t id) const;
+
+   /**
+    * @brief Set the all read arguments
+    */
+   void setReadArguments();
 
    /**
     * @brief Set the read arguments
     */
-   void setReadArguments();
+   void setReadArguments(const std::size_t);
 
    /**
     * @brief Check truncation compatibily between data and file
@@ -160,7 +165,7 @@ private:
    /**
     * @brief Set the maximum number of IO operations
     */
-   void setCollIo();
+   void setCollIo(const std::size_t id);
 
    /**
     * @brief The dimension space the file is working on
@@ -170,7 +175,7 @@ private:
    /**
     * @brief Simulation resolution based on file parameters
     */
-   SharedSimulationResolution mspFileRes;
+   std::map<std::size_t,SharedSimulationResolution> mspFileRes;
 
    /**
     * @brief Storage for the names of the expected variables
@@ -185,7 +190,7 @@ private:
    /**
     * @brief Resolution information
     */
-   SharedResolution mspRes;
+   std::map<std::size_t,SharedResolution> mspRes;
 
    /**
     * @brief Storage for the scalars

@@ -68,7 +68,7 @@ namespace Equations {
           *
           * @param name Name of the main output field
           */
-         void setIdentity(const std::size_t name);
+         void setIdentity(const std::size_t name, const std::size_t schemeId = 0);
 
          /**
           * @brief Use nonlinear transform path
@@ -143,6 +143,11 @@ namespace Equations {
           * @brief Forward Transform path ID
           */
          std::size_t mFwdPathId;
+
+         /**
+          * @brief Alternative scheme ID
+          */
+         std::size_t mSchemeId;
 
       private:
          /**

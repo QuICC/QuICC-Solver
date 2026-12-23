@@ -67,12 +67,12 @@ namespace Hdf5 {
          /**
           * @brief Number of blocks to read
           */
-         std::vector<std::vector<hsize_t> >  mBlock;
+         std::map<std::size_t,std::vector<std::vector<hsize_t>>>  mBlock;
 
          /**
           * @brief Max collective IO Write operations over all CPUs
           */
-         int mCollIoWrite;
+         std::map<std::size_t,int> mCollIoWrite;
 
          /**
           * @brief Open the file
@@ -152,7 +152,7 @@ namespace Hdf5 {
           *
           * \tparam T Type of the scalars
           */
-         template <typename T> void writeIrregularField(hid_t loc, const std::string dsname, const std::vector<std::tuple<int, int, const T *> >& storage);
+         template <typename T> void writeIrregularField(hid_t loc, const std::string dsname, const std::size_t id, const std::vector<std::tuple<int, int, const T *> >& storage);
 
          /**
           * @brief Write a regular field vector dataset (on sliced map)
@@ -168,7 +168,7 @@ namespace Hdf5 {
           *
           * \tparam T Type of the scalars
           */
-         template <typename T> void writeRegularField(hid_t loc, const std::string dsname, const std::vector<std::tuple<int, int, const T *> >& storage);
+         template <typename T> void writeRegularField(hid_t loc, const std::string dsname, const std::size_t id, const std::vector<std::tuple<int, int, const T *> >& storage);
 
       private:
    };
@@ -265,18 +265,22 @@ namespace Hdf5 {
       H5Dclose(dataset);
    }
 
-   template <typename T> void IHdf5Writer::writeRegularField(hid_t loc, const std::string dsname, const std::vector<std::tuple<int, int, const T *> >& storage)
+   template <typename T> void IHdf5Writer::writeRegularField(hid_t loc, const std::string dsname, const std::size_t id, const std::vector<std::tuple<int, int, const T *> >& storage)
    {
       Profiler::RegionFixture<4> fix("IHdf5Writer::writeRegularField");
 
+      auto&& regularDims = this->mRegularDims.at(id);
+      auto&& fileOffsets = this->mFileOffsets.at(id);
+      auto&& collIoWrite = this->mCollIoWrite.at(id);
+
       // Get dimensionality of file data
-      int nDims = this->mRegularDims.size();
+      int nDims = regularDims.size();
 
       // Set data type correctly
       hid_t type = Hdf5Types::type<T>();
 
       // Create file dataspace
-      hid_t filespace = H5Screate_simple(nDims, &this->mRegularDims.front(), NULL);
+      hid_t filespace = H5Screate_simple(nDims, &regularDims.front(), NULL);
 
       // Create dataset in file
       hid_t dataset = H5Dcreate(loc, dsname.c_str(), type, filespace, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
@@ -294,12 +298,12 @@ namespace Hdf5 {
       // Always write one block of the slowest dimension
       dims[0] = 1;
       // Fastest dimension is always simulation dimension (even in MPI mode)
-      dims[nDims-1] = this->mRegularDims.back();
+      dims[nDims-1] = regularDims.back();
 
       // Compute size of the memory dataspace (2D blocks)
       hsize_t iDims[2];
       // Fast dimension is always simulation dimension (even in MPI mode)
-      iDims[1] = this->mRegularDims.back();
+      iDims[1] = regularDims.back();
 
       // Set PList to parallel access
       hid_t dsPList = this->datasetPList(true);
@@ -314,7 +318,7 @@ namespace Hdf5 {
          // Set offsets
          for(int j = 0; j < nDims -1; j++)
          {
-            pOffsets[j] = this->mFileOffsets.at(i).at(j);
+            pOffsets[j] = fileOffsets.at(i).at(j);
          }
 
          // Select corresponding hyperslab (medium dimension is number of block columns)
@@ -344,7 +348,7 @@ namespace Hdf5 {
       H5Sselect_none(filespace);
 
       // Zero write IO
-      for(unsigned int i = 0; i < (this->mCollIoWrite - storage.size()) ; ++i)
+      for(unsigned int i = 0; i < (collIoWrite - storage.size()) ; ++i)
       {
          // Write memory into hyperslab
          H5Dwrite(dataset, type, memspace, filespace, dsPList, std::get<2>(storage.at(0)));
@@ -363,18 +367,23 @@ namespace Hdf5 {
       this->freePList(dsPList);
    }
 
-   template <typename T> void IHdf5Writer::writeIrregularField(hid_t loc, const std::string dsname, const std::vector<std::tuple<int, int, const T *> >& storage)
+   template <typename T> void IHdf5Writer::writeIrregularField(hid_t loc, const std::string dsname, const std::size_t id, const std::vector<std::tuple<int, int, const T *> >& storage)
    {
       Profiler::RegionFixture<4> fix("IHdf5Writer::writeIrregularField");
 
+      auto&& regularDims = this->mRegularDims.at(id);
+      auto&& fileOffsets = this->mFileOffsets.at(id);
+      auto&& block = this->mBlock.at(id);
+      auto&& collIoWrite = this->mCollIoWrite.at(id);
+
       // Get dimensionality of file data
-      int nDims = this->mRegularDims.size();
+      int nDims = regularDims.size();
 
       // Set data type correctly
       hid_t type = Hdf5Types::type<T>();
 
       // Create file dataspace
-      hid_t filespace = H5Screate_simple(nDims, &(this->mRegularDims.front()), NULL);
+      hid_t filespace = H5Screate_simple(nDims, &(regularDims.front()), NULL);
 
       // Create dataset creation properties list
       hid_t dcpl = H5Pcreate(H5P_DATASET_CREATE);
@@ -417,22 +426,22 @@ namespace Hdf5 {
       for(unsigned int i = 0; i < storage.size() ; ++i)
       {
          // Extract block sizes
-         if(this->mBlock.at(i).size() == 1)
+         if(block.at(i).size() == 1)
          {
             // Uniform block
-            blk = std::vector<hsize_t>(this->mFileOffsets.at(i).size(), this->mBlock.at(i).at(0));
+            blk = std::vector<hsize_t>(fileOffsets.at(i).size(), block.at(i).at(0));
          }
          else
          {
             // Non uniform block
-            blk = this->mBlock.at(i);
+            blk = block.at(i);
          }
 
-         if(static_cast<std::size_t>(std::get<1>(storage.at(i))) != this->mFileOffsets.at(i).size())
+         if(static_cast<std::size_t>(std::get<1>(storage.at(i))) != fileOffsets.at(i).size())
          {
             throw std::logic_error("Dimensions of memory and file space don't match");
          }
-         assert(this->mFileOffsets.at(i).size() == blk.size());
+         assert(fileOffsets.at(i).size() == blk.size());
 
          // Create rectangular memory space
          iDims[0] = std::get<1>(storage.at(i));
@@ -452,10 +461,10 @@ namespace Hdf5 {
          // Create non regular hyperslab selection in file
          H5Sselect_none(filespace);
          iDims[0] = 1;
-         for(unsigned int j =0; j < this->mFileOffsets.at(i).size(); ++j)
+         for(unsigned int j =0; j < fileOffsets.at(i).size(); ++j)
          {
             iDims[1] = blk.at(j);
-            pOffset[0] = this->mFileOffsets.at(i).at(j);
+            pOffset[0] = fileOffsets.at(i).at(j);
             H5Sselect_hyperslab(filespace, H5S_SELECT_OR, pOffset, NULL, iDims, NULL);
          }
 
@@ -482,7 +491,7 @@ namespace Hdf5 {
       H5Sselect_none(filespace);
 
       // Zero write IO
-      for(unsigned int i = 0; i < (this->mCollIoWrite - storage.size()); ++i)
+      for(unsigned int i = 0; i < (collIoWrite - storage.size()); ++i)
       {
          // Write empty data into hyperslab
          H5Dwrite(dataset, type, memspace, filespace, dsPList, NULL);

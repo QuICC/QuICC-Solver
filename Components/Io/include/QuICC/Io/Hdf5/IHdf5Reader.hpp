@@ -69,12 +69,12 @@ protected:
    /**
     * @brief Number of blocks to read
     */
-   std::vector<std::vector<hsize_t>> mBlock;
+   std::map<std::size_t,std::vector<std::vector<hsize_t>>> mBlock;
 
    /**
     * @brief Max collective IO read operations over all CPUs
     */
-   int mCollIoRead;
+   std::map<std::size_t,int> mCollIoRead;
 
    /**
     * @brief Set data parameters
@@ -151,7 +151,7 @@ protected:
     * \tparam T Type of the scalars
     */
    template <typename T>
-   void readIrregularField(hid_t loc, const std::string dsname,
+   void readIrregularField(hid_t loc, const std::string dsname, const std::size_t id,
       std::vector<std::tuple<int, int, T*>>& storage);
 
    /**
@@ -165,7 +165,7 @@ protected:
     * \tparam T Type of the scalars
     */
    template <typename T>
-   void readRegularField(hid_t loc, const std::string dsname,
+   void readRegularField(hid_t loc, const std::string dsname, const std::size_t id,
       std::vector<std::tuple<int, int, T*>>& storage);
 
 private:
@@ -310,7 +310,7 @@ void IHdf5Reader::readMatrix(hid_t loc, const std::string dsname,
 }
 
 template <typename T>
-void IHdf5Reader::readRegularField(hid_t loc, const std::string dsname,
+void IHdf5Reader::readRegularField(hid_t loc, const std::string dsname, const std::size_t id,
    std::vector<std::tuple<int, int, T*>>& storage)
 {
    // Open dataset in file
@@ -325,6 +325,10 @@ void IHdf5Reader::readRegularField(hid_t loc, const std::string dsname,
 
    if (Hdf5Types::isSupported<T>(type))
    {
+      auto&& fileOffsets = this->mFileOffsets.at(id);
+      auto&& block = this->mBlock.at(id);
+      auto&& collIoRead = mCollIoRead.at(id);
+
       // Get file dataspace
       hid_t filespace = H5Dget_space(dataset);
 
@@ -348,7 +352,7 @@ void IHdf5Reader::readRegularField(hid_t loc, const std::string dsname,
       // Always read one block of the slowest dimension
       dims[0] = 1;
       // Fastest read dimension is minimum between file and memory sizes
-      dims[nDims - 1] = this->mBlock.at(0).at(0);
+      dims[nDims - 1] = block.at(0).at(0);
 
       // Compute size of the memory dataspace
       hsize_t iDims[2];
@@ -364,10 +368,10 @@ void IHdf5Reader::readRegularField(hid_t loc, const std::string dsname,
       //
       // First do the collective reads
       //
-      for (int i = 0; i < this->mCollIoRead; ++i)
+      for (int i = 0; i < collIoRead; ++i)
       {
          // Get storage index
-         int sidx = this->mFileOffsets.at(i).at(2);
+         int sidx = fileOffsets.at(i).at(2);
 
          // Set full memory space
          iDims[0] = std::get<1>(storage.at(sidx));
@@ -376,24 +380,24 @@ void IHdf5Reader::readRegularField(hid_t loc, const std::string dsname,
 
          // Select memory hyperslabs (i.e. minimum between file and memory
          // spaces) Check that at least one index is stored in file
-         if (this->mFileOffsets.at(i).size() > 0)
+         if (fileOffsets.at(i).size() > 0)
          {
             iDims[0] = std::min(std::get<1>(storage.at(sidx)),
                std::max(0, static_cast<int>(fDims[nDims - 2] -
-                                            this->mFileOffsets.at(i).at(1))));
+                                            fileOffsets.at(i).at(1))));
          }
          else
          {
             iDims[0] = 0;
          }
-         iDims[1] = this->mBlock.at(0).at(0);
+         iDims[1] = block.at(0).at(0);
          H5Sselect_hyperslab(memspace, H5S_SELECT_SET, memOffset, NULL, iDims,
             NULL);
 
          // Set offsets
          for (int j = 0; j < nDims - 1; j++)
          {
-            pOffset[j] = this->mFileOffsets.at(i).at(j);
+            pOffset[j] = fileOffsets.at(i).at(j);
          }
 
          // Select corresponding hyperslab
@@ -415,11 +419,11 @@ void IHdf5Reader::readRegularField(hid_t loc, const std::string dsname,
       //
       // Then do the independent reads
       //
-      for (unsigned int i = this->mCollIoRead; i < this->mFileOffsets.size();
+      for (unsigned int i = collIoRead; i < fileOffsets.size();
            ++i)
       {
          // Get storage index
-         int sidx = this->mFileOffsets.at(i).at(2);
+         int sidx = fileOffsets.at(i).at(2);
 
          // Set full memory space
          iDims[0] = std::get<1>(storage.at(sidx));
@@ -429,14 +433,14 @@ void IHdf5Reader::readRegularField(hid_t loc, const std::string dsname,
          // Select memory hyperslabs
          iDims[0] = std::min(std::get<1>(storage.at(sidx)),
             static_cast<int>(fDims[nDims - 2]));
-         iDims[1] = this->mBlock.at(0).at(0);
+         iDims[1] = block.at(0).at(0);
          H5Sselect_hyperslab(memspace, H5S_SELECT_SET, memOffset, NULL, iDims,
             NULL);
 
          // Set offsets
          for (int j = 0; j < nDims - 1; j++)
          {
-            pOffset[j] = this->mFileOffsets.at(i).at(j);
+            pOffset[j] = fileOffsets.at(i).at(j);
          }
 
          // Select corresponding hyperslab
@@ -474,7 +478,7 @@ void IHdf5Reader::readRegularField(hid_t loc, const std::string dsname,
 }
 
 template <typename T>
-void IHdf5Reader::readIrregularField(hid_t loc, const std::string dsname,
+void IHdf5Reader::readIrregularField(hid_t loc, const std::string dsname, const std::size_t id,
    std::vector<std::tuple<int, int, T*>>& storage)
 {
    // Open dataset in file
@@ -489,6 +493,10 @@ void IHdf5Reader::readIrregularField(hid_t loc, const std::string dsname,
 
    if (Hdf5Types::isSupported<T>(type))
    {
+      auto&& fileOffsets = this->mFileOffsets.at(id);
+      auto&& block = this->mBlock.at(id);
+      auto&& collIoRead = mCollIoRead.at(id);
+
       // Get file dataspace
       hid_t filespace = H5Dget_space(dataset);
 
@@ -523,21 +531,21 @@ void IHdf5Reader::readIrregularField(hid_t loc, const std::string dsname,
       //
       // First do the collective reads
       //
-      for (int i = 0; i < this->mCollIoRead; ++i)
+      for (int i = 0; i < collIoRead; ++i)
       {
          // Extract block sizes
-         if (this->mBlock.at(i).size() == 1)
+         if (block.at(i).size() == 1)
          {
             // Uniform block
-            blk = std::vector<hsize_t>(this->mFileOffsets.at(i).size(),
-               this->mBlock.at(i).at(0));
+            blk = std::vector<hsize_t>(fileOffsets.at(i).size(),
+               block.at(i).at(0));
          }
          else
          {
             // Non uniform block
-            blk = this->mBlock.at(i);
+            blk = block.at(i);
          }
-         assert(this->mFileOffsets.at(i).size() == blk.size());
+         assert(fileOffsets.at(i).size() == blk.size());
 
          // Set full memory space
          iDims[0] = std::get<1>(storage.at(i));
@@ -548,7 +556,7 @@ void IHdf5Reader::readIrregularField(hid_t loc, const std::string dsname,
          // be different) Select memory hyperslabs
          H5Sselect_none(memspace);
          iDims[0] = 1;
-         for (size_t j = 0; j < this->mFileOffsets.at(i).size(); ++j)
+         for (size_t j = 0; j < fileOffsets.at(i).size(); ++j)
          {
             iDims[1] = blk.at(j);
             memOffset[0] = j;
@@ -559,10 +567,10 @@ void IHdf5Reader::readIrregularField(hid_t loc, const std::string dsname,
          // Create non regular hyperslab selection in file
          H5Sselect_none(filespace);
          iDims[0] = 1;
-         for (unsigned int j = 0; j < this->mFileOffsets.at(i).size(); ++j)
+         for (unsigned int j = 0; j < fileOffsets.at(i).size(); ++j)
          {
             iDims[1] = blk.at(j);
-            pOffset[0] = this->mFileOffsets.at(i).at(j);
+            pOffset[0] = fileOffsets.at(i).at(j);
             H5Sselect_hyperslab(filespace, H5S_SELECT_OR, pOffset, NULL, iDims,
                NULL);
          }
@@ -581,20 +589,20 @@ void IHdf5Reader::readIrregularField(hid_t loc, const std::string dsname,
       //
       // Then do the independent reads
       //
-      for (unsigned int i = this->mCollIoRead; i < this->mFileOffsets.size();
+      for (unsigned int i = collIoRead; i < fileOffsets.size();
            ++i)
       {
          // Extract block sizes
-         if (this->mBlock.at(i).size() == 1)
+         if (block.at(i).size() == 1)
          {
             // Uniform block
-            blk = std::vector<hsize_t>(this->mFileOffsets.at(i).size(),
-               this->mBlock.at(i).at(0));
+            blk = std::vector<hsize_t>(fileOffsets.at(i).size(),
+               block.at(i).at(0));
          }
          else
          {
             // Non uniform block
-            blk = this->mBlock.at(i);
+            blk = block.at(i);
          }
 
          // Set full memory space
@@ -603,12 +611,12 @@ void IHdf5Reader::readIrregularField(hid_t loc, const std::string dsname,
          memspace = H5Screate_simple(2, iDims, NULL);
 
          // Check block size
-         assert(blk.size() == this->mFileOffsets.at(i).size());
+         assert(blk.size() == fileOffsets.at(i).size());
 
          // Select memory hyperslabs
          H5Sselect_none(memspace);
          iDims[0] = 1;
-         for (size_t j = 0; j < this->mFileOffsets.at(i).size(); ++j)
+         for (size_t j = 0; j < fileOffsets.at(i).size(); ++j)
          {
             iDims[1] = blk.at(j);
             memOffset[0] = j;
@@ -619,10 +627,10 @@ void IHdf5Reader::readIrregularField(hid_t loc, const std::string dsname,
          // Create non regular hyperslab selection in file
          H5Sselect_none(filespace);
          iDims[0] = 1;
-         for (unsigned int j = 0; j < this->mFileOffsets.at(i).size(); ++j)
+         for (unsigned int j = 0; j < fileOffsets.at(i).size(); ++j)
          {
             iDims[1] = blk.at(j);
-            pOffset[0] = this->mFileOffsets.at(i).at(j);
+            pOffset[0] = fileOffsets.at(i).at(j);
             H5Sselect_hyperslab(filespace, H5S_SELECT_OR, pOffset, NULL, iDims,
                NULL);
          }
